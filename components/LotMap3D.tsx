@@ -224,6 +224,23 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
     window.history.replaceState(null, '', url)
   }, [mounted, selected])
 
+  // "Lotes similares": 3 disponibles, primero los de la misma medida y después los más
+  // cercanos. Retiene al que abrió un lote vendido y le da alternativas al que compara.
+  const features = useMemo(() => buildFeatures(lots), [lots])
+  const similar = useMemo(() => {
+    if (!selected) return []
+    const [x0, y0] = selected.position
+    const dist = (f: LotFeature) => Math.hypot(f.position[0] - x0, f.position[1] - y0)
+    return features
+      .filter((f) => f.status === 'DISPONIBLE' && f.id !== selected.id)
+      .sort((a, b) => Number(b.dims === selected.dims) - Number(a.dims === selected.dims) || dist(a) - dist(b))
+      .slice(0, 3)
+  }, [features, selected])
+  const goToLot = (f: LotFeature) => {
+    setSelected(f)
+    sceneRef.current?.flyTo({ ...INITIAL_VIEW_STATE, longitude: f.position[0], latitude: f.position[1], zoom: 18.8, pitch: 50 }, 1600)
+  }
+
   const [copied, setCopied] = useState(false)
   const shareLot = async (f: LotFeature) => {
     const url = new URL('/mapa-3d', window.location.origin)
@@ -663,6 +680,29 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
                 Ficha PDF
               </a>
             </div>
+            {similar.length > 0 && (
+              <div className="mt-1 border-t pt-2" style={{ borderColor: '#222' }}>
+                <p style={{ fontFamily: HELVETICA, fontWeight: 700, fontSize: '0.55rem', letterSpacing: '0.1em', color: '#888', textTransform: 'uppercase' }}>
+                  {selected.status === 'DISPONIBLE' ? 'Lotes similares disponibles' : 'Este lote no está disponible — mirá estos'}
+                </p>
+                <div className="mt-1.5 flex flex-col gap-1">
+                  {similar.map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => goToLot(f)}
+                      className="flex items-center justify-between px-2.5 py-1.5 text-left transition-colors hover:bg-white/5"
+                      style={{ background: '#0C0C0C', fontFamily: HELVETICA }}
+                    >
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#F5F0EB' }}>
+                        Mz {f.block} · L {f.lot}
+                        <span style={{ fontWeight: 400, color: '#888' }}> · {f.dims} m</span>
+                      </span>
+                      {f.price && <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#FF1200' }}>USD {f.price.toLocaleString('es-AR')}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
