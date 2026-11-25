@@ -9,8 +9,8 @@ import CierreV4 from '@/components/v4/CierreV4'
 import SiteFooter from '@/components/SiteFooter'
 import WhatsAppButton from '@/components/WhatsAppButton'
 import PiluChat from '@/components/pilu/PiluChat'
-import { LOTS, applyStatuses } from '@/lib/lots'
-import { fetchLotStatuses } from '@/lib/sheets'
+import { getLotes } from '@/lib/lots'
+import { SANTA_CATALINA } from '@/lib/proyectos'
 import { listingJsonLd, faqJsonLd } from '@/lib/structured-data'
 
 // Título/descripción propios de la home con la frase que la gente busca ("lotes en
@@ -34,13 +34,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function Home() {
-  let lots = LOTS
-  try {
-    const statuses = await fetchLotStatuses()
-    lots = applyStatuses(statuses)
-  } catch {
-    // sheet no disponible — usa datos hardcodeados
-  }
+  const lots = await getLotes(SANTA_CATALINA)
 
   return (
     <>

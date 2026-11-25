@@ -1,6 +1,5 @@
 import type { LotStatus } from './data'
-
-const SHEET_ID = process.env.GOOGLE_SHEETS_ID ?? '1lpt7vGJRwPf_xgW-xisHj-xShxyivt91surRRKfXb7c'
+import type { Proyecto } from './proyectos/tipos'
 
 function mapStatus(raw: string, note: string): LotStatus {
   const s = raw.toUpperCase().trim()
@@ -56,8 +55,8 @@ function isRecognizedStatus(raw: string): boolean {
 
 type SheetRow = { lot: number; raw: string; note: string }
 
-async function fetchManzanaRows(mz: number): Promise<SheetRow[]> {
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=MZ+${mz}`
+async function fetchManzanaRows(sheetId: string, mz: number): Promise<SheetRow[]> {
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=MZ+${mz}`
   let res: Response
   try {
     // Timeout corto: si Sheets se cuelga para esta manzana, no debe trabar la página
@@ -79,29 +78,28 @@ async function fetchManzanaRows(mz: number): Promise<SheetRow[]> {
   return rows
 }
 
-async function fetchManzana(mz: number): Promise<Record<string, LotStatus>> {
+async function fetchManzana(sheetId: string, mz: number): Promise<Record<string, LotStatus>> {
   const statuses: Record<string, LotStatus> = {}
-  for (const r of await fetchManzanaRows(mz)) statuses[`M${mz}-L${r.lot}`] = mapStatus(r.raw, r.note)
+  for (const r of await fetchManzanaRows(sheetId, mz)) statuses[`M${mz}-L${r.lot}`] = mapStatus(r.raw, r.note)
   return statuses
 }
 
-export async function fetchLotStatuses(): Promise<Record<string, LotStatus>> {
-  const results = await Promise.all(
-    Array.from({ length: 14 }, (_, i) => fetchManzana(i + 1))
-  )
+export async function fetchLotStatuses(proyecto: Proyecto): Promise<Record<string, LotStatus>> {
+  const { sheetId, manzanas } = proyecto.disponibilidad
+  const results = await Promise.all(manzanas.map((mz) => fetchManzana(sheetId, mz)))
   return Object.assign({}, ...results)
 }
 
 // ---------- Chequeo de salud (usado por el cron diario, ver app/api/cron/check-lot-sync) ----------
 // fetchLotStatuses() no distingue "esta manzana no tiene lotes hoy" de "el fetch/parseo
 // falló para esta manzana" — ambos casos devuelven {} y la manzana cae al fallback
-// hardcodeado de lib/lots.ts en silencio. Este chequeo existe para que ESO deje de ser
+// de respaldo del proyecto en silencio. Este chequeo existe para que ESO deje de ser
 // silencioso: si algún día el Sheet cambia de formato o Google tiene una caída, alguien
 // se entera por mail en vez de que un cliente vea disponibilidad vieja.
-export const EXPECTED_TOTAL_LOTS = 306
-
 export type SheetHealthReport = {
   ok: boolean
+  proyecto: string
+  expectedTotal: number
   totalLots: number
   perBlock: Record<number, number>
   emptyBlocks: number[]
@@ -110,15 +108,15 @@ export type SheetHealthReport = {
   checkedAt: string
 }
 
-export async function checkSheetHealth(): Promise<SheetHealthReport> {
+export async function checkSheetHealth(proyecto: Proyecto): Promise<SheetHealthReport> {
+  const { sheetId, manzanas, totalLotes } = proyecto.disponibilidad
   const perBlock: Record<number, number> = {}
   const emptyBlocks: number[] = []
   const unrecognized: { id: string; value: string }[] = []
 
   await Promise.all(
-    Array.from({ length: 14 }, async (_, i) => {
-      const mz = i + 1
-      const rows = await fetchManzanaRows(mz)
+    manzanas.map(async (mz) => {
+      const rows = await fetchManzanaRows(sheetId, mz)
       perBlock[mz] = rows.length
       if (rows.length === 0) emptyBlocks.push(mz)
       for (const r of rows) if (!isRecognizedStatus(r.raw)) unrecognized.push({ id: `M${mz}-L${r.lot}`, value: r.raw })
@@ -128,7 +126,9 @@ export async function checkSheetHealth(): Promise<SheetHealthReport> {
   const totalLots = Object.values(perBlock).reduce((a, b) => a + b, 0)
 
   return {
-    ok: emptyBlocks.length === 0 && totalLots === EXPECTED_TOTAL_LOTS && unrecognized.length === 0,
+    ok: emptyBlocks.length === 0 && totalLots === totalLotes && unrecognized.length === 0,
+    proyecto: proyecto.nombre,
+    expectedTotal: totalLotes,
     totalLots,
     perBlock,
     emptyBlocks,

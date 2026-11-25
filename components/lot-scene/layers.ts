@@ -6,17 +6,18 @@ import { TileLayer, Tile3DLayer } from '@deck.gl/geo-layers'
 import { ScenegraphLayer } from '@deck.gl/mesh-layers'
 import { CesiumIonLoader } from '@loaders.gl/3d-tiles'
 import type { LotStatus } from '@/lib/data'
-import { ORTHO_URL, ORTHO_BOUNDS } from '@/lib/ortho'
+import type { Proyecto, Rect } from '@/lib/proyectos/tipos'
 import { FeatherExtension } from '@/lib/geo/feather-extension'
 import { rectToPolygon, centroid, rectForLot, type LotFeature } from './geometry'
 import {
-  STATUS_RGB, RESERVES, MODELS, ION_ASSET_ID, ION_TOKEN, TERRAIN_BASE_ELEV, type DuplexModel,
+  STATUS_RGB, MODELS, ION_ASSET_ID, ION_TOKEN, TERRAIN_BASE_ELEV, type DuplexModel,
 } from './constants'
 import { STATUS_ELEV } from './constants'
 
 const featherExtension = new FeatherExtension()
 
 export type BuildLayersOptions = {
+  proyecto: Proyecto
   features: LotFeature[]
   filter: LotStatus | 'ALL'
   spotlight: LotStatus | null
@@ -29,7 +30,7 @@ export function isDimStatus(s: LotStatus, filter: LotStatus | 'ALL', spotlight: 
   return spotlight ? s !== spotlight : filter !== 'ALL' && s !== filter
 }
 
-export function buildLayers({ features, filter, spotlight, zoomedIn, showMesh, onLotClick }: BuildLayersOptions) {
+export function buildLayers({ proyecto, features, filter, spotlight, zoomedIn, showMesh, onLotClick }: BuildLayersOptions) {
   const isDim = (s: LotStatus) => isDimStatus(s, filter, spotlight)
 
   // Satélite Esri — capa base en modo disponibilidad, o fallback si no hay malla real todavía.
@@ -61,14 +62,15 @@ export function buildLayers({ features, filter, spotlight, zoomedIn, showMesh, o
         },
       })
 
-  // Ortomosaico real del vuelo (ver lib/ortho.ts) — se dibuja sobre el satélite Esri,
-  // pero sólo cubre su propia huella de vuelo. Se apaga en modo 'fotorrealista'.
-  const orthophoto = showMesh
+  // Ortomosaico real del vuelo (ver `ortofoto` del proyecto) — se dibuja sobre el satélite
+  // Esri, pero sólo cubre su propia huella de vuelo. Se apaga en modo 'fotorrealista'.
+  const ortho = proyecto.ortofoto
+  const orthophoto = showMesh || !ortho
     ? null
     : new BitmapLayer({
         id: 'ortho-dron',
-        image: ORTHO_URL,
-        bounds: ORTHO_BOUNDS,
+        image: ortho.url,
+        bounds: ortho.bounds,
         pickable: false,
         // Difumina el borde para que no corte duro contra el satélite de abajo
         // (ver lib/geo/feather-extension.ts).
@@ -87,10 +89,10 @@ export function buildLayers({ features, filter, spotlight, zoomedIn, showMesh, o
       })
     : null
 
-  const reserves = new PolygonLayer<{ name: string; coords: [number, number, number, number] }>({
+  const reserves = new PolygonLayer<{ name: string; coords: Rect }>({
     id: 'reservas',
-    data: RESERVES,
-    getPolygon: (d) => rectToPolygon(d.coords),
+    data: proyecto.plano.reservas,
+    getPolygon: (d) => rectToPolygon(proyecto, d.coords),
     extruded: true,
     getElevation: 1,
     getFillColor: [34, 197, 94, 90],
@@ -147,9 +149,9 @@ export function buildLayers({ features, filter, spotlight, zoomedIn, showMesh, o
     ? [
         new ScenegraphLayer<DuplexModel>({
           id: 'duplex-models',
-          data: MODELS.filter((m) => rectForLot(m.lotId)),
+          data: MODELS.filter((m) => rectForLot(proyecto, m.lotId)),
           scenegraph: (d: DuplexModel) => d.url,
-          getPosition: (d: DuplexModel) => centroid(rectForLot(d.lotId)!),
+          getPosition: (d: DuplexModel) => centroid(proyecto, rectForLot(proyecto, d.lotId)!),
           getOrientation: (d: DuplexModel) => [0, d.heading ?? 0, 90],
           sizeScale: 1,
           _lighting: 'pbr',

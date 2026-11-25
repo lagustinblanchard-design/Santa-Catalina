@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import LotMap3D from '@/components/LotMap3D'
-import { LOTS, applyStatuses } from '@/lib/lots'
-import { fetchLotStatuses } from '@/lib/sheets'
+import { getLotes } from '@/lib/lots'
+import { SANTA_CATALINA } from '@/lib/proyectos'
 
 // Showroom 3D del loteo (deck.gl + satélite). Enlazado desde el navbar y la sección de lotes.
 // Descripción y canónica propias: antes heredaba la de la home (idéntica) y, como
@@ -18,13 +18,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function Mapa3DPreview() {
-  let lots = LOTS
-  try {
-    const statuses = await fetchLotStatuses()
-    lots = applyStatuses(statuses)
-  } catch {
-    // sheet no disponible — usa datos hardcodeados
-  }
+  const lots = await getLotes(SANTA_CATALINA)
 
   return (
     <main className="fixed inset-0 h-dvh w-dvw bg-gray-900">

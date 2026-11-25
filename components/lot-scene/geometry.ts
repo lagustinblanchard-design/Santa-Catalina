@@ -1,23 +1,21 @@
-// Geometría de los 306 lotes — extraído de components/LotMap3D.tsx sin cambiar la
-// lógica (mismo criterio de no-regresión que constants.ts/camera.ts).
-import { type Lot } from '@/lib/lots'
+// Geometría de los lotes en coordenadas geográficas — a partir del plano y la calibración
+// del proyecto (ver lib/proyectos/tipos.ts).
+import type { Lot, Proyecto, Rect } from '@/lib/proyectos/tipos'
 import type { LotStatus } from '@/lib/data'
-import GEO from '@/lib/lot_geometry.json'
 import { svgToLngLat } from '@/lib/geo/calibration'
 
-const LOTS_GEO = GEO.lots as unknown as Record<string, [number, number, number, number]>
-
-export function rectToPolygon(c: [number, number, number, number]): [number, number][] {
+export function rectToPolygon(p: Proyecto, c: Rect): [number, number][] {
   const [x0, y0, x1, y1] = c
-  return [svgToLngLat(x0, y0), svgToLngLat(x1, y0), svgToLngLat(x1, y1), svgToLngLat(x0, y1)]
+  const cal = p.calibracion
+  return [svgToLngLat(cal, x0, y0), svgToLngLat(cal, x1, y0), svgToLngLat(cal, x1, y1), svgToLngLat(cal, x0, y1)]
 }
 
-export function centroid(c: [number, number, number, number]): [number, number] {
-  return svgToLngLat((c[0] + c[2]) / 2, (c[1] + c[3]) / 2)
+export function centroid(p: Proyecto, c: Rect): [number, number] {
+  return svgToLngLat(p.calibracion, (c[0] + c[2]) / 2, (c[1] + c[3]) / 2)
 }
 
-export function rectForLot(lotId: string): [number, number, number, number] | undefined {
-  return LOTS_GEO[lotId]
+export function rectForLot(p: Proyecto, lotId: string): Rect | undefined {
+  return p.plano.lotes[lotId]
 }
 
 export type LotFeature = {
@@ -32,10 +30,10 @@ export type LotFeature = {
   position: [number, number]
 }
 
-export function buildFeatures(lots: Lot[]): LotFeature[] {
+export function buildFeatures(p: Proyecto, lots: Lot[]): LotFeature[] {
   return lots
     .map((l) => {
-      const rect = LOTS_GEO[l.id]
+      const rect = p.plano.lotes[l.id]
       if (!rect) return null
       return {
         id: l.id,
@@ -45,8 +43,8 @@ export function buildFeatures(lots: Lot[]): LotFeature[] {
         sqm: l.sqm,
         status: l.status,
         price: l.price,
-        polygon: rectToPolygon(rect),
-        position: centroid(rect),
+        polygon: rectToPolygon(p, rect),
+        position: centroid(p, rect),
       } as LotFeature
     })
     .filter(Boolean) as LotFeature[]

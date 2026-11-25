@@ -10,8 +10,8 @@ import ContactFormV2 from '@/components/v2/ContactFormV2'
 import ChatWidgetV2 from '@/components/v2/ChatWidgetV2'
 import WhatsAppButton from '@/components/WhatsAppButton'
 import Link from 'next/link'
-import { LOTS, applyStatuses } from '@/lib/lots'
-import { fetchLotStatuses } from '@/lib/sheets'
+import { getLotes } from '@/lib/lots'
+import { SANTA_CATALINA } from '@/lib/proyectos'
 
 // Rediseño en curso — mismo contenido comercial que `/`. noindex para no competir
 // con la home en buscadores mientras no esté decidido si reemplaza a `/` o se descarta.
@@ -24,13 +24,7 @@ export const metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function HomeV2() {
-  let lots = LOTS
-  try {
-    const statuses = await fetchLotStatuses()
-    lots = applyStatuses(statuses)
-  } catch {
-    // fallback to static data
-  }
+  const lots = await getLotes(SANTA_CATALINA)
 
   return (
     <>

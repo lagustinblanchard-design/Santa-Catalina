@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
-import { LOTS, applyStatuses } from '@/lib/lots'
-import { fetchLotStatuses } from '@/lib/sheets'
+import { getLotes } from '@/lib/lots'
+import { SANTA_CATALINA } from '@/lib/proyectos'
 import {
   SITE, STATUS_LABELS, STATUS_PRINT, LOT_TYPES, PRICES, FINANCING_12, FINANCING_36, type LotSize,
 } from '@/lib/data'
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const lot = LOTS.find((l) => l.id === id)
+  const lot = SANTA_CATALINA.lotesRespaldo.find((l) => l.id === id)
   return {
     title: lot ? `Manzana ${lot.block} · Lote ${lot.lot} · ${SITE.name}` : SITE.name,
     robots: { index: false },
@@ -63,12 +63,7 @@ export default async function LotePage({
   const refParam = (await searchParams).ref?.toLowerCase()
   const ref = refParam && Object.hasOwn(AGENTS, refParam) ? refParam : null
   const waNumber = (ref && AGENTS[ref].phone) || SITE.WA_NUMBER
-  let lots = LOTS
-  try {
-    lots = applyStatuses(await fetchLotStatuses())
-  } catch {
-    // sheet no disponible — usa datos hardcodeados
-  }
+  const lots = await getLotes(SANTA_CATALINA)
   const lot = lots.find((l) => l.id === id)
   if (!lot) notFound()
 
@@ -77,7 +72,7 @@ export default async function LotePage({
   const price = lot.status === 'DISPONIBLE' ? PRICES[size] : undefined
   const fin12 = price ? FINANCING_12[size] : undefined
   const fin36 = price ? FINANCING_36[size] : undefined
-  const features = buildFeatures(lots)
+  const features = buildFeatures(SANTA_CATALINA, lots)
   // Host del pedido y no SITE_URL: en Vercel, sin NEXT_PUBLIC_SITE_URL, SITE_URL es la URL
   // interna del deploy, no el dominio por el que entró el cliente.
   const h = await headers()

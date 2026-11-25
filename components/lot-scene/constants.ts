@@ -27,11 +27,6 @@ export const STATUS_ELEV: Record<LotStatus, number> = {
   NO_COMERCIALIZABLE: 1.5,
 }
 
-export const RESERVES: { name: string; coords: [number, number, number, number] }[] = [
-  { name: 'Reserva Municipal 1', coords: [537.7, 1447.2, 879.9, 1592.4] },
-  { name: 'Reserva Municipal 2', coords: [153.5, 1446.5, 489.7, 1591.7] },
-]
-
 // ---------- Terreno fotorrealista (malla de dron, vía Cesium ion) ----------
 // Dormido hasta que exista la captura real. Con las env vars vacías, HAS_TERRAIN_MESH
 // es false y todo lo demás se comporta exactamente igual que sin esta rama.

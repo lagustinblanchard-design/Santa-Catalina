@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs'
 import path from 'path'
-import { LOTS, applyStatuses, BLOCK_LETTER } from '@/lib/lots'
-import { fetchLotStatuses } from '@/lib/sheets'
+import { getLotes } from '@/lib/lots'
+import { SANTA_CATALINA } from '@/lib/proyectos'
 import { STATUS_LABELS } from '@/lib/data'
 
 // Ruta de uso puntual: genera el CSV para importar en Google My Maps
@@ -29,12 +29,7 @@ function csvCell(v: string | number): string {
 
 export async function GET() {
   // estados en vivo desde Sheets (fallback a hardcodeados)
-  let lots = LOTS
-  try {
-    lots = applyStatuses(await fetchLotStatuses())
-  } catch {
-    // sheet no disponible
-  }
+  const lots = await getLotes(SANTA_CATALINA)
   const byId = new Map(lots.map(l => [l.id, l]))
 
   const raw = await fs.readFile(path.join(process.cwd(), 'public', 'lots.geojson'), 'utf8')
@@ -51,7 +46,7 @@ export async function GET() {
       `L${lot.lot}`,
       lat.toFixed(7),
       lng.toFixed(7),
-      `MZ ${lot.block} (${BLOCK_LETTER[lot.block] ?? ''})`,
+      `MZ ${lot.block} (${SANTA_CATALINA.plano.letraManzana[lot.block] ?? ''})`,
       lot.lot,
       STATUS_LABELS[lot.status],
       lot.dims,

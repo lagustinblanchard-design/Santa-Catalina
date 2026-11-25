@@ -3,9 +3,9 @@
  *
  * fetchLotStatuses() (lib/sheets.ts), el que usa la página en cada carga, ya resuelve
  * cualquier falla en silencio — si una manzana no parsea bien, esa manzana cae al
- * fallback hardcodeado de lib/lots.ts y nadie se entera. Esta ruta corre el mismo
+ * respaldo del proyecto y nadie se entera. Esta ruta corre el mismo
  * fetch por separado una vez al día sólo para levantar la mano si algo está roto:
- * si el total no da 306 lotes o alguna manzana quedó en 0, manda un mail (vía
+ * si el total no da los lotes esperados del proyecto o alguna manzana quedó en 0, manda un mail (vía
  * lib/alert-email.ts). Si todo está bien, no manda nada — no hace falta un mail
  * diario de "todo ok".
  *
@@ -15,39 +15,31 @@
  * despliega, sin bloquear nada, pero conviene setearla para que nadie más pueda
  * dispararla (y gastar la cuota de Resend) pegándole a la URL directamente.
  */
-import { checkSheetHealth, EXPECTED_TOTAL_LOTS } from '@/lib/sheets'
+import { checkSheetHealth, type SheetHealthReport } from '@/lib/sheets'
 import { sendAlertEmail } from '@/lib/alert-email'
+import { PROYECTOS, type Proyecto } from '@/lib/proyectos'
 
-export async function GET(request: Request) {
-  const cronSecret = process.env.CRON_SECRET
-  if (cronSecret) {
-    const auth = request.headers.get('authorization')
-    if (auth !== `Bearer ${cronSecret}`) {
-      return Response.json({ error: 'unauthorized' }, { status: 401 })
-    }
-  }
-
-  let report
+// Corre el chequeo de cada loteo registrado por separado: una planilla rota no tapa a las demás.
+async function checkProyecto(p: Proyecto) {
+  let report: SheetHealthReport
   try {
-    report = await checkSheetHealth()
+    report = await checkSheetHealth(p)
   } catch (err) {
     // El fetch mismo reventó (no sólo una manzana vacía) — es la falla más severa posible.
     const message = err instanceof Error ? err.message : String(err)
     const alert = await sendAlertEmail(
-      '🔴 Santa Catalina — el chequeo de disponibilidad no pudo correr',
+      `🔴 ${p.nombre} — el chequeo de disponibilidad no pudo correr`,
       `<p>El chequeo diario del Sheet de disponibilidad falló por completo (no una manzana puntual, el proceso entero):</p><pre>${message}</pre>`
     )
-    return Response.json({ ok: false, error: message, alert }, { status: 500 })
+    return { proyecto: p.nombre, ok: false, error: message, alert }
   }
 
-  if (report.ok) {
-    return Response.json(report)
-  }
+  if (report.ok) return report
 
   const html = `
-    <p>El chequeo diario de disponibilidad de Santa Catalina encontró un problema:</p>
+    <p>El chequeo diario de disponibilidad de ${p.nombre} encontró un problema:</p>
     <ul>
-      <li><strong>Total de lotes encontrados:</strong> ${report.totalLots} (esperado: ${EXPECTED_TOTAL_LOTS})</li>
+      <li><strong>Total de lotes encontrados:</strong> ${report.totalLots} (esperado: ${report.expectedTotal})</li>
       <li><strong>Manzanas sin datos:</strong> ${report.emptyBlocks.length ? report.emptyBlocks.join(', ') : 'ninguna'}</li>
       <li><strong>Estados que el sitio no reconoce:</strong> ${
         report.unrecognized.length
@@ -62,7 +54,20 @@ export async function GET(request: Request) {
     una hoja, reordenado columnas, o que el Sheet no esté publicado a la web.</p>
     <p style="color:#888;font-size:12px">Chequeado: ${report.checkedAt}</p>
   `
-  const alert = await sendAlertEmail('🔴 Santa Catalina — disponibilidad desincronizada', html)
+  const alert = await sendAlertEmail(`🔴 ${p.nombre} — disponibilidad desincronizada`, html)
+  return { ...report, alert }
+}
 
-  return Response.json({ ...report, alert })
+export async function GET(request: Request) {
+  const cronSecret = process.env.CRON_SECRET
+  if (cronSecret) {
+    const auth = request.headers.get('authorization')
+    if (auth !== `Bearer ${cronSecret}`) {
+      return Response.json({ error: 'unauthorized' }, { status: 401 })
+    }
+  }
+
+  const results = await Promise.all(PROYECTOS.map(checkProyecto))
+  const ok = results.every((r) => r.ok)
+  return Response.json({ ok, proyectos: results }, { status: results.some((r) => 'error' in r) ? 500 : 200 })
 }

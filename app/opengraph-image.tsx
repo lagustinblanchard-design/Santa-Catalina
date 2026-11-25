@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { SITE } from '@/lib/data'
-import { LOTS } from '@/lib/lots'
+import { SANTA_CATALINA } from '@/lib/proyectos'
 
 // Tarjeta que ve el 100% del tráfico: el canal de venta es WhatsApp, y sin esta
 // convención de archivo el link compartido sale sin imagen (og:image ausente).
@@ -76,7 +76,7 @@ export default async function Image() {
           </div>
 
           <div style={{ display: 'flex', fontSize: 30, color: 'rgba(242,236,224,0.92)' }}>
-            {LOTS.length} lotes · {SITE.totalBlocks} manzanas · {SITE.stage}
+            {SANTA_CATALINA.lotesRespaldo.length} lotes · {SITE.totalBlocks} manzanas · {SITE.stage}
           </div>
         </div>
       </div>

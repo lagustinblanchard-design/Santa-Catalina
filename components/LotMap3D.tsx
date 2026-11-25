@@ -27,6 +27,7 @@ import LotScene, { type LotSceneHandle, type LotFeature } from '@/components/lot
 import { STATUS_HEX, HAS_TERRAIN_MESH } from '@/components/lot-scene/constants'
 import { ROTATE_DEG_PER_SEC, HOLD_MS } from '@/components/lot-scene/camera'
 import { buildFeatures } from '@/components/lot-scene/geometry'
+import { useProyecto } from '@/lib/proyectos/contexto'
 import { getStoredRef } from '@/lib/agents'
 
 // ---------- Estilos ----------
@@ -152,6 +153,7 @@ const PROGRESS_WAYPOINTS: Waypoint[] = (() => {
 })()
 
 export default function LotMap3D({ lots }: { lots: Lot[] }) {
+  const proyecto = useProyecto()
   const [mounted, setMounted] = useState(false)
   const [mode, setMode] = useState<'portada' | 'tour' | 'free' | 'reel'>('portada')
   const [tourStep, setTourStep] = useState(0)
@@ -207,7 +209,7 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
   useEffect(() => {
     if (!mounted) return
     const id = new URLSearchParams(window.location.search).get('lote')?.toUpperCase()
-    const f = id && buildFeatures(lots).find((x) => x.id === id)
+    const f = id && buildFeatures(proyecto, lots).find((x) => x.id === id)
     if (!f) return
     setMode('free')
     setSelected(f)
@@ -226,7 +228,7 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
 
   // "Lotes similares": 3 disponibles, primero los de la misma medida y después los más
   // cercanos. Retiene al que abrió un lote vendido y le da alternativas al que compara.
-  const features = useMemo(() => buildFeatures(lots), [lots])
+  const features = useMemo(() => buildFeatures(proyecto, lots), [proyecto, lots])
   const similar = useMemo(() => {
     if (!selected) return []
     const [x0, y0] = selected.position
@@ -274,13 +276,13 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
   // Sólo para apuntar el waypoint de "disponibles" — LotScene calcula sus propios
   // features para dibujar; acá alcanza con el centroide de los disponibles.
   const dispCenter = useMemo<[number, number]>(() => {
-    const d = buildFeatures(lots).filter((f) => f.status === 'DISPONIBLE')
+    const d = buildFeatures(proyecto, lots).filter((f) => f.status === 'DISPONIBLE')
     if (!d.length) return [INITIAL_VIEW_STATE.longitude, INITIAL_VIEW_STATE.latitude]
     return [
       d.reduce((a, f) => a + f.position[0], 0) / d.length,
       d.reduce((a, f) => a + f.position[1], 0) / d.length,
     ]
-  }, [lots])
+  }, [proyecto, lots])
 
   // Guion del recorrido guiado: cada parada = encuadre + texto + (opcional) spotlight de estado.
   const WAYPOINTS = useMemo<Waypoint[]>(() => {

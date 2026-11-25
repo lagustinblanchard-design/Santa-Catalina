@@ -3,8 +3,8 @@ import HeroV3 from '@/components/v3/HeroV3'
 import PageSections from '@/components/PageSections'
 import SiteFooter from '@/components/SiteFooter'
 import WhatsAppButton from '@/components/WhatsAppButton'
-import { LOTS, applyStatuses } from '@/lib/lots'
-import { fetchLotStatuses } from '@/lib/sheets'
+import { getLotes } from '@/lib/lots'
+import { SANTA_CATALINA } from '@/lib/proyectos'
 
 // Experimento de Hero interactivo (4 banners + viñetas) — mismo contenido
 // comercial que `/`. noindex mientras no esté decidido si reemplaza a `/`.
@@ -17,13 +17,7 @@ export const metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function HomeV3() {
-  let lots = LOTS
-  try {
-    const statuses = await fetchLotStatuses()
-    lots = applyStatuses(statuses)
-  } catch {
-    // sheet no disponible — usa datos hardcodeados
-  }
+  const lots = await getLotes(SANTA_CATALINA)
 
   return (
     <>

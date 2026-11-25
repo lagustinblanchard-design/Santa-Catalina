@@ -16,6 +16,7 @@ import type { DeckGLRef } from '@deck.gl/react'
 import { MapView } from '@deck.gl/core'
 import type { MapViewState } from '@deck.gl/core'
 import { type Lot } from '@/lib/lots'
+import { useProyecto } from '@/lib/proyectos/contexto'
 import type { LotStatus } from '@/lib/data'
 import { createLightingEffect, LABEL_MIN_ZOOM } from './constants'
 import { flyTo as buildFlyTo, isSameCenter, ROTATE_DEG_PER_SEC } from './camera'
@@ -113,11 +114,12 @@ const LotScene = forwardRef<LotSceneHandle, LotSceneProps>(function LotScene(
     },
   }))
 
-  const features = useMemo(() => buildFeatures(lots), [lots])
+  const proyecto = useProyecto()
+  const features = useMemo(() => buildFeatures(proyecto, lots), [proyecto, lots])
 
   const layers = useMemo(
-    () => buildLayers({ features, filter, spotlight, zoomedIn, showMesh, onLotClick }),
-    [features, filter, spotlight, zoomedIn, showMesh, onLotClick]
+    () => buildLayers({ proyecto, features, filter, spotlight, zoomedIn, showMesh, onLotClick }),
+    [proyecto, features, filter, spotlight, zoomedIn, showMesh, onLotClick]
   )
 
   function handleViewStateChange(info: ViewStateChangeInfo) {

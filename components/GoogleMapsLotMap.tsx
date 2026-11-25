@@ -8,6 +8,8 @@ import type { ReactElement } from 'react'
 import { type Lot } from '@/lib/lots'
 import { STATUS_LABELS, SURROUNDINGS, type LotStatus } from '@/lib/data'
 import { svgToLngLat } from '@/lib/geo/calibration'
+import { useProyecto } from '@/lib/proyectos/contexto'
+import type { Proyecto, Rect } from '@/lib/proyectos/tipos'
 
 // Iconos por tiempo de viaje, keyeados por label — el contenido (SURROUNDINGS)
 // vive en lib/data.ts, esto es sólo la parte visual de este componente.
@@ -35,8 +37,6 @@ const STATUS_HOVER: Record<LotStatus, string> = {
 
 const STATUSES = Object.keys(STATUS_LABELS) as LotStatus[]
 
-const LOTEO_CENTER = { lat: -27.530160, lng: -58.805462 }
-
 // Servicios cercanos → tipos de Google Places (los lugares salen en vivo de Places,
 // no hay coordenadas cargadas a mano). Keyeado por el label de SURROUNDINGS.nearbyServices.
 const SERVICE_TYPES: Record<string, string[]> = {
@@ -50,31 +50,17 @@ const SERVICE_TYPES: Record<string, string[]> = {
 
 type NearbyPlace = { name: string; location: google.maps.LatLngLiteral }
 
-// Georeferencing: SVG → lat/lng (ver lib/geo/calibration.ts)
-function svgToLatLng(x: number, y: number): google.maps.LatLngLiteral {
-  const [lng, lat] = svgToLngLat(x, y)
-  return { lat, lng }
-}
-
-function lotToPolygon(coords: [number, number, number, number]): google.maps.LatLngLiteral[] {
+// Georeferencing: plano → lat/lng con la calibración del proyecto (ver lib/geo/calibration.ts)
+function lotToPolygon(p: Proyecto, coords: Rect): google.maps.LatLngLiteral[] {
   const [x0, y0, x1, y1] = coords
-  return [
-    svgToLatLng(x0, y0),
-    svgToLatLng(x1, y0),
-    svgToLatLng(x1, y1),
-    svgToLatLng(x0, y1),
-  ]
+  return ([[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as const).map(([x, y]) => {
+    const [lng, lat] = svgToLngLat(p.calibracion, x, y)
+    return { lat, lng }
+  })
 }
-
-import GEO from '@/lib/lot_geometry.json'
-const lots_GEO = GEO.lots as unknown as Record<string, [number, number, number, number]>
-
-const RESERVES = [
-  { name: 'Reserva Municipal 1', coords: [537.7, 1447.2, 879.9, 1592.4] as [number,number,number,number] },
-  { name: 'Reserva Municipal 2', coords: [153.5, 1446.5, 489.7, 1591.7] as [number,number,number,number] },
-]
 
 export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
+  const proyecto = useProyecto()
   const sectionRef = useRef<HTMLElement>(null)
   const mapRef    = useRef<HTMLDivElement>(null)
   const mapObj    = useRef<google.maps.Map | null>(null)
@@ -122,7 +108,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     if (!loaded || !mapRef.current) return
 
     const map = new google.maps.Map(mapRef.current, {
-      center: { lat: -27.530160, lng: -58.805462 },
+      center: proyecto.centro,
       zoom: 17,
       mapTypeId: 'satellite',
       tilt: 0,
@@ -138,9 +124,9 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     infoWin.current = new google.maps.InfoWindow()
 
     lots.forEach(lot => {
-      const coords = lots_GEO[lot.id]
+      const coords = proyecto.plano.lotes[lot.id]
       if (!coords) return
-      const path = lotToPolygon(coords)
+      const path = lotToPolygon(proyecto, coords)
       const { fill, stroke } = STATUS_COLOR[lot.status]
 
       const poly = new google.maps.Polygon({
@@ -195,8 +181,8 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     })
 
     // Draw municipal reserves
-    RESERVES.forEach(reserve => {
-      const path = lotToPolygon(reserve.coords)
+    proyecto.plano.reservas.forEach(reserve => {
+      const path = lotToPolygon(proyecto, reserve.coords)
       const poly = new google.maps.Polygon({
         paths: path,
         fillColor: '#bbf7d0',
@@ -214,7 +200,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
         infoWin.current?.open(map)
       })
     })
-  }, [loaded, lots])
+  }, [loaded, lots, proyecto])
 
   // Apply filter
   useEffect(() => {
@@ -256,7 +242,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
   const resetView = () => {
     clearPoi()
     setActivePoi(null)
-    mapObj.current?.setCenter(LOTEO_CENTER)
+    mapObj.current?.setCenter(proyecto.centro)
     mapObj.current?.setZoom(17)
   }
 
@@ -270,7 +256,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     try {
       const { Route } = await importLibrary('routes')
       const { routes } = await Route.computeRoutes({
-        origin: LOTEO_CENTER, destination, travelMode: 'DRIVING',
+        origin: proyecto.centro, destination, travelMode: 'DRIVING',
         fields: ['durationMillis', 'distanceMeters', 'path', 'viewport'],
       })
       const r = routes?.[0]
@@ -307,7 +293,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
         const { places: res } = await Place.searchNearby({
           fields: ['displayName', 'location'],
           includedTypes: SERVICE_TYPES[label],
-          locationRestriction: { center: LOTEO_CENTER, radius: 3000 },
+          locationRestriction: { center: proyecto.centro, radius: 3000 },
           maxResultCount: 10,
           rankPreference: SearchNearbyRankPreference.DISTANCE,
         })
@@ -323,7 +309,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
       return
     }
     setPlaces(found)
-    const bounds = new google.maps.LatLngBounds(LOTEO_CENTER)
+    const bounds = new google.maps.LatLngBounds(proyecto.centro)
     poiMarkers.current = found.map(p => {
       bounds.extend(p.location)
       const marker = new google.maps.Marker({
