@@ -35,6 +35,21 @@ const STATUS_HOVER: Record<LotStatus, string> = {
 
 const STATUSES = Object.keys(STATUS_LABELS) as LotStatus[]
 
+const LOTEO_CENTER = { lat: -27.530160, lng: -58.805462 }
+
+// Servicios cercanos → tipos de Google Places (los lugares salen en vivo de Places,
+// no hay coordenadas cargadas a mano). Keyeado por el label de SURROUNDINGS.nearbyServices.
+const SERVICE_TYPES: Record<string, string[]> = {
+  'Colegios primarios':       ['primary_school', 'school'],
+  'Centros de salud':         ['hospital', 'doctor'],
+  'Supermercados':            ['supermarket'],
+  'Transporte público':       ['bus_station', 'transit_station'],
+  'Plazas y espacios verdes': ['park'],
+  'Bancos y cajeros':         ['bank', 'atm'],
+}
+
+type NearbyPlace = { name: string; location: google.maps.LatLngLiteral }
+
 // Georeferencing: SVG → lat/lng (ver lib/geo/calibration.ts)
 function svgToLatLng(x: number, y: number): google.maps.LatLngLiteral {
   const [lng, lat] = svgToLngLat(x, y)
@@ -70,6 +85,15 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
   const [loaded, setLoaded]         = useState(false)
   const [error, setError]           = useState<string | null>(null)
   const [mapType, setMapType]       = useState<'satellite' | 'hybrid' | 'roadmap'>('satellite')
+
+  // Cercanías: ruta a un destino (tiempos de viaje) o lugares de una categoría (Places).
+  const poiMarkers  = useRef<google.maps.Marker[]>([])
+  const routeLine   = useRef<google.maps.Polyline | null>(null)
+  const placesCache = useRef<Map<string, NearbyPlace[]>>(new Map())
+  const [activePoi, setActivePoi] = useState<string | null>(null)
+  const [places, setPlaces]       = useState<NearbyPlace[]>([])
+  const [route, setRoute]         = useState<{ name: string; time: string; dist: string } | null>(null)
+  const [poiMsg, setPoiMsg]       = useState<string | null>(null)
 
   const totalCounts = Object.fromEntries(
     STATUSES.map(s => [s, lots.filter(l => l.status === s).length])
@@ -217,6 +241,101 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     mapObj.current?.setMapTypeId(type)
   }, [])
 
+  const clearRoute = () => {
+    routeLine.current?.setMap(null)
+    routeLine.current = null
+    setRoute(null)
+  }
+  const clearPoi = () => {
+    poiMarkers.current.forEach(m => m.setMap(null))
+    poiMarkers.current = []
+    clearRoute()
+    setPlaces([])
+    setPoiMsg(null)
+  }
+  const resetView = () => {
+    clearPoi()
+    setActivePoi(null)
+    mapObj.current?.setCenter(LOTEO_CENTER)
+    mapObj.current?.setZoom(17)
+  }
+
+  // Ruta en auto desde el loteo, con el tiempo y la distancia que calcula Google.
+  // Routes API (Route.computeRoutes): DirectionsService está deprecado desde feb. 2026.
+  const routeTo = async (destination: google.maps.LatLngLiteral | string, name: string) => {
+    const map = mapObj.current
+    if (!map) return
+    clearRoute()
+    setPoiMsg(null)
+    try {
+      const { Route } = await importLibrary('routes')
+      const { routes } = await Route.computeRoutes({
+        origin: LOTEO_CENTER, destination, travelMode: 'DRIVING',
+        fields: ['durationMillis', 'distanceMeters', 'path', 'viewport'],
+      })
+      const r = routes?.[0]
+      if (!r?.path) throw new Error('sin ruta')
+      routeLine.current = new google.maps.Polyline({
+        map, path: r.path, strokeColor: '#AA1120', strokeWeight: 5, strokeOpacity: 0.9,
+      })
+      if (r.viewport) map.fitBounds(r.viewport, 40)
+      setRoute({
+        name,
+        time: r.durationMillis ? `${Math.max(1, Math.round(r.durationMillis / 60000))} min` : '',
+        dist: r.distanceMeters ? `${(r.distanceMeters / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} km` : '',
+      })
+    } catch {
+      setPoiMsg('No se pudo calcular la ruta.')
+    }
+  }
+
+  const showTravel = (label: string) => {
+    clearPoi()
+    setActivePoi(label)
+    routeTo(`${label.replace(/\s*\(.*\)/, '')}, Corrientes, Argentina`, label)
+  }
+
+  const showService = async (label: string) => {
+    const map = mapObj.current
+    if (!map) return
+    clearPoi()
+    setActivePoi(label)
+    let found = placesCache.current.get(label)
+    if (!found) {
+      try {
+        const { Place, SearchNearbyRankPreference } = await importLibrary('places')
+        const { places: res } = await Place.searchNearby({
+          fields: ['displayName', 'location'],
+          includedTypes: SERVICE_TYPES[label],
+          locationRestriction: { center: LOTEO_CENTER, radius: 3000 },
+          maxResultCount: 10,
+          rankPreference: SearchNearbyRankPreference.DISTANCE,
+        })
+        found = res.flatMap(p => p.location ? [{ name: p.displayName ?? '', location: p.location.toJSON() }] : [])
+        placesCache.current.set(label, found)
+      } catch {
+        setPoiMsg('No se pudieron cargar los lugares cercanos.')
+        return
+      }
+    }
+    if (!found.length) {
+      setPoiMsg('No encontramos lugares de este tipo a menos de 3 km.')
+      return
+    }
+    setPlaces(found)
+    const bounds = new google.maps.LatLngBounds(LOTEO_CENTER)
+    poiMarkers.current = found.map(p => {
+      bounds.extend(p.location)
+      const marker = new google.maps.Marker({
+        map, position: p.location, title: p.name,
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: '#AA1120', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 },
+      })
+      marker.addListener('click', () => routeTo(p.location, p.name))
+      return marker
+    })
+    map.fitBounds(bounds, 40)
+  }
+
   return (
     <section id="lotes" ref={sectionRef} className="bg-gray-50 py-14 scroll-mt-20 sm:py-20">
       <div className="mx-auto max-w-6xl px-6">
@@ -306,6 +425,29 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
                 </div>
               ) : null}
               <div ref={mapRef} className="h-full w-full" />
+              {(route || poiMsg || activePoi) && (
+                <div className="absolute left-3 right-3 top-3 z-10 flex items-center justify-between gap-3 rounded-xl bg-white/95 px-4 py-2.5 shadow-md sm:right-auto sm:max-w-sm">
+                  <div className="min-w-0 text-sm" style={{ color: '#2E2A26' }}>
+                    {route ? (
+                      <>
+                        <p className="truncate font-bold">{route.name}</p>
+                        <p className="text-xs" style={{ color: '#6B6660' }}>
+                          <strong style={{ color: '#AA1120' }}>{route.time}</strong> en auto · {route.dist} desde el loteo
+                        </p>
+                      </>
+                    ) : poiMsg ? (
+                      <p className="text-xs" style={{ color: '#6B6660' }}>{poiMsg}</p>
+                    ) : places.length ? (
+                      <p className="text-xs" style={{ color: '#6B6660' }}>Tocá un punto para ver cómo llegar</p>
+                    ) : (
+                      <p className="text-xs" style={{ color: '#6B6660' }}>Buscando…</p>
+                    )}
+                  </div>
+                  <button onClick={resetView} className="flex-shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold" style={{ borderColor: '#D8D2C7', color: '#2E2A26' }}>
+                    Volver al loteo
+                  </button>
+                </div>
+              )}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-gray-500">
@@ -344,10 +486,17 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
 
             {/* Key distances */}
             <div className="rounded-2xl border p-5" style={{ background: '#fff', borderColor: '#D8D2C7' }}>
-              <p className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#8A6A47' }}>Tiempos de viaje</p>
-              <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: '#8A6A47' }}>Tiempos de viaje</p>
+              <p className="mb-3 text-xs" style={{ color: '#6B6660' }}>Tocá un destino para ver la ruta en el mapa</p>
+              <div className="space-y-1">
                 {SURROUNDINGS.travelTimes.map(({ label, time }) => (
-                  <div key={label} className="flex items-baseline justify-between gap-3">
+                  <button
+                    key={label}
+                    onClick={() => showTravel(label)}
+                    disabled={!loaded}
+                    className="-mx-2 flex w-[calc(100%+1rem)] items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-gray-50"
+                    style={{ background: activePoi === label ? '#FBEFEF' : undefined }}
+                  >
                     <div className="flex items-center gap-2">
                       <svg className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} style={{ color: '#AA1120' }}>
                         {TRAVEL_ICONS[label]}
@@ -355,24 +504,45 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
                       <span className="text-sm" style={{ color: '#2E2A26' }}>{label}</span>
                     </div>
                     <span className="flex-shrink-0 whitespace-nowrap text-sm font-bold" style={{ color: '#AA1120' }}>{time}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
 
             {/* Nearby services */}
             <div className="rounded-2xl border p-5" style={{ background: '#fff', borderColor: '#D8D2C7' }}>
-              <p className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#8A6A47' }}>Servicios cercanos</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {SURROUNDINGS.nearbyServices.map(s => (
-                  <div key={s} className="flex items-center gap-2">
-                    <svg className="h-3.5 w-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} style={{ color: '#16a34a' }}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                    </svg>
-                    <span className="text-xs" style={{ color: '#6B6660' }}>{s}</span>
-                  </div>
+              <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: '#8A6A47' }}>Servicios cercanos</p>
+              <p className="mb-3 text-xs" style={{ color: '#6B6660' }}>Tocá una categoría para verlos en el mapa</p>
+              <div className="flex flex-wrap gap-2">
+                {SURROUNDINGS.nearbyServices.filter(s => SERVICE_TYPES[s]).map(s => (
+                  <button
+                    key={s}
+                    onClick={() => showService(s)}
+                    disabled={!loaded}
+                    className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-gray-50"
+                    style={activePoi === s
+                      ? { background: '#AA1120', borderColor: '#AA1120', color: '#fff' }
+                      : { borderColor: '#D8D2C7', color: '#2E2A26' }}
+                  >
+                    {s}
+                  </button>
                 ))}
               </div>
+              {places.length > 0 && (
+                <ul className="mt-3 max-h-44 space-y-0.5 overflow-y-auto border-t pt-2" style={{ borderColor: '#EEE9E1' }}>
+                  {places.map(p => (
+                    <li key={`${p.name}-${p.location.lat}`}>
+                      <button
+                        onClick={() => routeTo(p.location, p.name)}
+                        className="w-full truncate rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-gray-50"
+                        style={{ color: route?.name === p.name ? '#AA1120' : '#2E2A26', fontWeight: route?.name === p.name ? 700 : 400 }}
+                      >
+                        {p.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
           </div>
