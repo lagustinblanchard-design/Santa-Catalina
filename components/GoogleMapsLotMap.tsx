@@ -7,9 +7,9 @@ import { setOptions, importLibrary } from '@googlemaps/js-api-loader'
 import type { ReactElement } from 'react'
 import { type Lot } from '@/lib/lots'
 import { STATUS_LABELS, SURROUNDINGS, type LotStatus } from '@/lib/data'
-import { svgToLngLat } from '@/lib/geo/calibration'
+import { contorno, svgToLngLat } from '@/lib/geo/calibration'
 import { useProyecto } from '@/lib/proyectos/contexto'
-import type { Proyecto, Rect } from '@/lib/proyectos/tipos'
+import type { Forma, Proyecto } from '@/lib/proyectos/tipos'
 
 // Iconos por tiempo de viaje, keyeados por label — el contenido (SURROUNDINGS)
 // vive en lib/data.ts, esto es sólo la parte visual de este componente.
@@ -51,9 +51,8 @@ const SERVICE_TYPES: Record<string, string[]> = {
 type NearbyPlace = { name: string; location: google.maps.LatLngLiteral }
 
 // Georeferencing: plano → lat/lng con la calibración del proyecto (ver lib/geo/calibration.ts)
-function lotToPolygon(p: Proyecto, coords: Rect): google.maps.LatLngLiteral[] {
-  const [x0, y0, x1, y1] = coords
-  return ([[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as const).map(([x, y]) => {
+function lotToPolygon(p: Proyecto, forma: Forma): google.maps.LatLngLiteral[] {
+  return contorno(forma).map(([x, y]) => {
     const [lng, lat] = svgToLngLat(p.calibracion, x, y)
     return { lat, lng }
   })

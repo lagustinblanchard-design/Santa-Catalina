@@ -6,7 +6,7 @@ import { TileLayer, Tile3DLayer } from '@deck.gl/geo-layers'
 import { ScenegraphLayer } from '@deck.gl/mesh-layers'
 import { CesiumIonLoader } from '@loaders.gl/3d-tiles'
 import type { LotStatus } from '@/lib/data'
-import type { Proyecto, Rect } from '@/lib/proyectos/tipos'
+import type { Forma, Proyecto } from '@/lib/proyectos/tipos'
 import { FeatherExtension } from '@/lib/geo/feather-extension'
 import { rectToPolygon, centroid, rectForLot, type LotFeature } from './geometry'
 import {
@@ -89,7 +89,7 @@ export function buildLayers({ proyecto, features, filter, spotlight, zoomedIn, s
       })
     : null
 
-  const reserves = new PolygonLayer<{ name: string; coords: Rect }>({
+  const reserves = new PolygonLayer<{ name: string; coords: Forma }>({
     id: 'reservas',
     data: proyecto.plano.reservas,
     getPolygon: (d) => rectToPolygon(proyecto, d.coords),

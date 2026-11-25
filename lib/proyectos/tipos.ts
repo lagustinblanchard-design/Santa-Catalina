@@ -8,14 +8,25 @@
 // componentes de cliente, y para eso tiene que poder serializarse.
 import type { LotStatus } from '@/lib/data'
 
+/** Punto en coordenadas del plano, con el eje Y hacia abajo (como en un SVG). */
+export type Punto = [number, number]
+
 /** Rectángulo en coordenadas del plano (las del PDF de mensura): [x0, y0, x1, y1]. */
 export type Rect = [number, number, number, number]
+
+/**
+ * Forma de un lote o reserva en el plano: un rectángulo (Santa Catalina, cuadrícula
+ * ortogonal) o un polígono con sus vértices en orden (loteos girados o con trapecios).
+ */
+export type Forma = Rect | Punto[]
 
 /** Lote ya armado, con estado y precio — lo que consumen mapas, fichas y calculadoras. */
 export type Lot = {
   id: string      // 'M1-L1'
   block: number   // número de manzana
   lot: number     // número dentro de la manzana
+  /** Cómo se muestra el lote si no es su número (ej. 'VIII' en Barrio Independencia). */
+  etiqueta?: string
   dims: string    // e.g. "12×30"
   sqm: number     // m²
   status: LotStatus
@@ -52,10 +63,10 @@ export type Proyecto = {
   }
 
   plano: {
-    lotes: Record<string, Rect>          // por id de lote ('M1-L1')
+    lotes: Record<string, Forma>         // por id de lote ('M1-L1')
     letraManzana: Record<number, string> // letra catastral de cada manzana
     /** Espacios verdes / reservas municipales: se dibujan como parque, nunca como lotes. */
-    reservas: { name: string; coords: Rect }[]
+    reservas: { name: string; coords: Forma }[]
   }
 
   calibracion: Calibracion
