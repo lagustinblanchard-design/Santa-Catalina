@@ -8,6 +8,8 @@ import ServicesStatus from './project/ServicesStatus'
 import Surroundings from './project/Surroundings'
 import DeedInfo from './project/DeedInfo'
 
+const MOSTRAR_ESCRITURACION = false
+
 export default function ProjectInfo() {
   return (
     <section id="proyecto" className="py-14 scroll-mt-20 sm:py-20" style={{ background: '#F2ECE0' }}>
@@ -67,13 +69,14 @@ export default function ProjectInfo() {
           </div>
         </AnimateIn>
 
-        {/* Escrituración y titularidad */}
-        <AnimateIn>
+        {/* Escrituración y titularidad — oculta a pedido de la oficina (dic. 2026). Para volver
+            a mostrarla, poner MOSTRAR_ESCRITURACION en true. */}
+        {MOSTRAR_ESCRITURACION && <AnimateIn>
           <div className="mb-16">
             <h3 className="mb-6 text-2xl font-bold" style={{ color: '#2E2A26' }}>Escrituración y titularidad</h3>
             <DeedInfo />
           </div>
-        </AnimateIn>
+        </AnimateIn>}
 
         {/* Lot typologies */}
         <AnimateIn>

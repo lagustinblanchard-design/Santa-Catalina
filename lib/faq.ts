@@ -4,7 +4,7 @@
 // Las usan components/FAQ.tsx (lo que se ve) y lib/structured-data.ts (FAQPage para
 // Google): tienen que decir exactamente lo mismo.
 import {
-  SITE, SURROUNDINGS, LOT_TYPES, PRICES, SERVICES, DEED_INFO, NOTARIAL_COSTS, PERMITTED_USES,
+  SITE, SURROUNDINGS, LOT_TYPES, PRICES, SERVICES, NOTARIAL_COSTS, PERMITTED_USES,
 } from './data'
 
 const usd = (n: number) => `USD ${n.toLocaleString('es-AR')}`
@@ -50,10 +50,12 @@ export const FAQ: Array<{ q: string; a: string }> = [
     q: '¿Está aprobado el loteo?',
     a: `Sí. Está aprobado por la ${SITE.ordinance.replace('Ord.', 'Ordenanza')} de la Municipalidad de Corrientes y la mensura está aprobada por el Catastro de la Provincia de Corrientes.`,
   },
-  {
-    q: '¿Cómo es la escrituración?',
-    a: `Al reservar se firma una ${DEED_INFO.reservation?.toLowerCase()}. La escrituración es ${DEED_INFO.timing?.charAt(0).toLowerCase()}${DEED_INFO.timing?.slice(1)} ${DEED_INFO.titleStatus}`,
-  },
+  // Oculta a pedido de la oficina (dic. 2026), igual que la sección "Escrituración y
+  // titularidad" de ProjectInfo. Para volver a mostrarla, descomentar y sumar DEED_INFO al import.
+  // {
+  //   q: '¿Cómo es la escrituración?',
+  //   a: `Al reservar se firma una ${DEED_INFO.reservation?.toLowerCase()}. La escrituración es ${DEED_INFO.timing?.charAt(0).toLowerCase()}${DEED_INFO.timing?.slice(1)} ${DEED_INFO.titleStatus}`,
+  // },
   {
     q: '¿Qué gastos hay además del precio del lote?',
     a: 'Además del precio se pagan estos gastos: ' +
