@@ -1,14 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { PRICES, FINANCING_12, FINANCING_36, LOT_TYPES, availabilityLabel, type LotSize } from '@/lib/data'
+import { PRICES, FINANCING_12, FINANCING_36, FINANCING_36_PESOS, LOT_TYPES, availabilityLabel, type LotSize } from '@/lib/data'
 
-type Modality = 'contado' | '12_pesos' | '12_usd' | '36_usd'
+type Modality = 'contado' | '12_pesos' | '12_usd' | '36_pesos' | '36_usd'
 
 const MODALITY_LABELS: Record<Modality, string> = {
   contado:    'Contado (5% desc.)',
   '12_pesos': 'Financiado 12 cuotas — Pesos',
   '12_usd':   'Financiado 12 cuotas — USD',
+  '36_pesos': 'Financiado 36 cuotas — Pesos',
   '36_usd':   'Financiado 36 cuotas — USD',
 }
 
@@ -28,6 +29,7 @@ export default function PriceCalculator({ available }: { available: Partial<Reco
   const price = PRICES[size]
   const fin12 = FINANCING_12[size]
   const fin36 = FINANCING_36[size]
+  const fin36p = FINANCING_36_PESOS[size]
 
   const rowStyle = { borderBottom: '1px solid #D8D2C7', paddingBottom: '0.75rem', marginBottom: '0.75rem' }
 
@@ -105,6 +107,37 @@ export default function PriceCalculator({ available }: { available: Partial<Reco
             <span className="text-xl font-black tabular-nums sm:text-2xl" style={{ color: '#AA1120' }}>
               {fmt(fin12.downUSD + fin12.installmentUSD * 12)}
             </span>
+          </div>
+        </div>
+      )
+    }
+
+    if (modality === '36_pesos') {
+      if (!fin36p) {
+        return (
+          <div className="rounded-xl p-4 text-center" style={{ background: '#fefce8', border: '1px solid #fde047', color: '#854d0e' }}>
+            <p className="font-semibold">No disponible para esta tipología</p>
+          </div>
+        )
+      }
+      return (
+        <div>
+          <div className="flex items-center justify-between" style={rowStyle}>
+            <span style={{ color: '#6B6660' }}>Entrega</span>
+            <span className="font-semibold" style={{ color: '#2E2A26' }}>{fmt(fin36p.downPesos, 'ARS')}</span>
+          </div>
+          <div className="flex items-center justify-between" style={rowStyle}>
+            <span style={{ color: '#6B6660' }}>36 cuotas fijas de</span>
+            <span className="font-semibold" style={{ color: '#2E2A26' }}>{fmt(fin36p.installmentPesos, 'ARS')}</span>
+          </div>
+          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-lg font-bold" style={{ color: '#2E2A26' }}>Total financiado</span>
+            <span className="text-xl font-black tabular-nums sm:text-2xl" style={{ color: '#AA1120' }}>
+              {fmt(fin36p.downPesos + fin36p.installmentPesos * 36, 'ARS')}
+            </span>
+          </div>
+          <div className="rounded-xl p-3 text-sm" style={{ background: '#fefce8', border: '1px solid #fde047', color: '#854d0e' }}>
+            <strong>Disponibilidad:</strong> {availabilityLabel(available[size])}. Confirmá antes de ofrecer al cliente.
           </div>
         </div>
       )

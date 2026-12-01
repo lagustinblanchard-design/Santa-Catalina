@@ -34,7 +34,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   {
     q: '¿Se pueden comprar en cuotas?',
     a: 'Sí, hay financiación en pesos y en dólares: 30% de entrega y 12 cuotas mensuales en los lotes residenciales, ' +
-      'o una entrega y 36 cuotas mensuales en dólares, sujeto a disponibilidad según la medida. ' +
+      'o una entrega y 36 cuotas mensuales fijas en dólares (y en pesos para el lote de 12 × 28 m), sujeto a disponibilidad según la medida. ' +
       'Para un plan a medida, consultá por WhatsApp.',
   },
   {

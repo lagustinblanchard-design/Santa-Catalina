@@ -137,6 +137,13 @@ export const FINANCING_36: Partial<Record<LotSize, {
   '15x30': { downUSD: 3000, installmentUSD: 920 },
 }
 
+// Opción 2 en PESOS — 36 cuotas fijas. Cargado por Angie en la planilla de precios
+// (pestaña FINANCIACIÓN EXTENDIDA, "36 CUOTAS (PESOS)", dic. 2026). Solo el 12×28 figura
+// como "FINANCIACIÓN DISPONIBLE"; 12×26 y 12×30 dicen "NO DISPONIBLE" y no van.
+export const FINANCING_36_PESOS: Partial<Record<LotSize, { downPesos: number; installmentPesos: number }>> = {
+  '12x28': { downPesos: 6000000, installmentPesos: 1100000 },
+}
+
 // Confirmado por el usuario: los gastos de la operación son únicamente estos 3.
 export const NOTARIAL_COSTS: Array<{ concept: string; value: string | null }> = [
   { concept: 'Honorarios escribanía',    value: '$645.000 pesos' },

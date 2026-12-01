@@ -1,6 +1,6 @@
 import AnimateIn from './AnimateIn'
 import ResponsiveTable from './ResponsiveTable'
-import { FINANCING_12, FINANCING_36, LOT_TYPES, NOTARIAL_COSTS, SITE, availabilityLabel, type LotSize } from '@/lib/data'
+import { FINANCING_12, FINANCING_36, FINANCING_36_PESOS, LOT_TYPES, NOTARIAL_COSTS, SITE, availabilityLabel, type LotSize } from '@/lib/data'
 
 const SIZES = Object.keys(LOT_TYPES) as LotSize[]
 
@@ -42,6 +42,29 @@ export default function Financing({ available }: { available: Partial<Record<Lot
     return out
   })
 
+  // 36 cuotas en pesos: solo las medidas que la planilla da como disponibles (hoy el 12×28).
+  const rows36Pesos = SIZES.filter((s) => FINANCING_36_PESOS[s]).map((size) => {
+    const f = FINANCING_36_PESOS[size]!
+    const n = available[size] ?? 0
+    return {
+      key: `${size}-pesos`,
+      cells: {
+        lote: LOT_TYPES[size].dims,
+        moneda: 'Pesos',
+        entrega: fmt(f.downPesos, 'ARS'),
+        cuota: fmt(f.installmentPesos, 'ARS'),
+        disponibilidad: (
+          <span
+            className="rounded-full px-2 py-0.5 text-xs font-medium"
+            style={n === 0 ? { background: '#fef2f2', color: '#AA1120' } : { background: '#f0fdf4', color: '#166534' }}
+          >
+            {availabilityLabel(n)}
+          </span>
+        ),
+      },
+    }
+  })
+
   const rows36 = SIZES.filter((s) => FINANCING_36[s]).map((size) => {
     const f = FINANCING_36[size]!
     const n = available[size] ?? 0
@@ -49,6 +72,7 @@ export default function Financing({ available }: { available: Partial<Record<Lot
       key: size,
       cells: {
         lote: LOT_TYPES[size].dims,
+        moneda: 'USD',
         entrega: fmt(f.downUSD),
         cuota: fmt(f.installmentUSD),
         disponibilidad: (
@@ -104,17 +128,18 @@ export default function Financing({ available }: { available: Partial<Record<Lot
                 Opción 2
               </span>
               <h3 className="mt-3 text-2xl font-bold" style={{ color: '#2E2A26' }}>36 cuotas</h3>
-              <p style={{ color: '#6B6660' }}>Entrega + 36 cuotas mensuales en USD</p>
+              <p style={{ color: '#6B6660' }}>Entrega + 36 cuotas mensuales fijas en USD o en pesos</p>
             </div>
 
             <ResponsiveTable
               columns={[
                 { key: 'lote', label: 'Lote' },
+                { key: 'moneda', label: 'Moneda' },
                 { key: 'entrega', label: 'Entrega' },
                 { key: 'cuota', label: 'Cuota' },
                 { key: 'disponibilidad', label: 'Disponibilidad' },
               ]}
-              rows={rows36}
+              rows={[...rows36Pesos, ...rows36]}
             />
 
             <div className="mt-6 rounded-xl p-4 text-sm" style={{ background: '#fefce8', border: '1px solid #fde047', color: '#854d0e' }}>
