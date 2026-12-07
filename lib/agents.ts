@@ -25,6 +25,11 @@ export const AGENTS: Record<string, Agent> = {
   ramiro: { name: 'Ramiro Ibarra', phone: '+5493794348490' },
   lucas: { name: 'Lucas Welbers', phone: '+5493794743175' },
   jorge: { name: 'Jorge Duarte', phone: '+5493794391436' },
+  diego: { name: 'Diego Avalos', phone: '+5491132265178' },
+  ely: { name: 'Ely', phone: '+5493644625772' },
+  jose: { name: 'Jose Gonzalez', phone: '+5493794024942' },
+  mariel: { name: 'Mariel', phone: '+5493777679237' },
+  nicolas: { name: 'Nicolas', phone: '+5493794895606' },
 }
 
 export const REF_STORAGE_KEY = 'sc_ref'
