@@ -37,7 +37,9 @@ const respaldo: Lot[] = []
 for (const [etiqueta, poly] of Object.entries(GEO.lotes as unknown as Record<string, Punto[]>)) {
   const { id, block, lot } = idDe(etiqueta)
   lotes[id] = poly
-  respaldo.push({ id, block, lot, etiqueta, dims: medidas(poly), sqm: Math.round(area(poly)), status: 'DISPONIBLE' })
+  // Sin relevamiento propio: si el CRM no responde, o no trae un lote, ese lote se muestra
+  // como no comercializable. Nunca ofrecer como disponible algo que el CRM no confirmó.
+  respaldo.push({ id, block, lot, etiqueta, dims: medidas(poly), sqm: Math.round(area(poly)), status: 'NO_COMERCIALIZABLE' })
 }
 respaldo.sort((a, b) => a.block - b.block || a.lot - b.lot)
 
