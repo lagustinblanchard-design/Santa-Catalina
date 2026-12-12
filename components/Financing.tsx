@@ -143,7 +143,7 @@ export default function Financing({ available }: { available: Partial<Record<Lot
             />
 
             <div className="mt-6 rounded-xl p-4 text-sm" style={{ background: '#fefce8', border: '1px solid #fde047', color: '#854d0e' }}>
-              Confirmar disponibilidad de la financiación a 36 cuotas <strong>antes</strong> de ofrecer al cliente.
+              La financiación a 36 cuotas está sujeta a disponibilidad: <strong>consultá</strong> antes de reservar.
             </div>
           </div>
         </div>

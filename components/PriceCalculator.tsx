@@ -137,7 +137,7 @@ export default function PriceCalculator({ available }: { available: Partial<Reco
             </span>
           </div>
           <div className="rounded-xl p-3 text-sm" style={{ background: '#fefce8', border: '1px solid #fde047', color: '#854d0e' }}>
-            <strong>Disponibilidad:</strong> {availabilityLabel(available[size])}. Confirmá antes de ofrecer al cliente.
+            <strong>Disponibilidad:</strong> {availabilityLabel(available[size])}. Sujeto a disponibilidad al momento de reservar.
           </div>
         </div>
       )
@@ -168,7 +168,7 @@ export default function PriceCalculator({ available }: { available: Partial<Reco
             </span>
           </div>
           <div className="rounded-xl p-3 text-sm" style={{ background: '#fefce8', border: '1px solid #fde047', color: '#854d0e' }}>
-            <strong>Disponibilidad:</strong> {availabilityLabel(available[size])}. Confirmá antes de ofrecer al cliente.
+            <strong>Disponibilidad:</strong> {availabilityLabel(available[size])}. Sujeto a disponibilidad al momento de reservar.
           </div>
         </div>
       )
