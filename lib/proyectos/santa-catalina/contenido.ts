@@ -73,7 +73,9 @@ export const PROJECT_PHASES: Array<{
   { label: 'Aprobación municipal',         detail: SITE.ordinance, status: 'completado' },
   { label: 'Apertura de calles y mensura', detail: 'Mensura aprobada por el Catastro de la Provincia de Corrientes; apertura de calles 100% ejecutada (dic. 2026)', status: 'completado' },
   { label: 'Infraestructura de servicios', detail: 'Cloaca y cordón cuneta finalizados; agua corriente y ripio 98% ejecutados; tendido eléctrico en obra (dic. 2026)', status: 'en_curso' },
-  { label: 'Escrituración',                detail: 'Documentos necesarios: cesión de derechos, acta de amojonamiento y libre de deuda', status: 'proyectado' },
+  // Oculta a pedido de la oficina (dic. 2026), igual que la sección y la pregunta frecuente
+  // de escrituración. Para volver a mostrarla, descomentar.
+  // { label: 'Escrituración',                detail: 'Documentos necesarios: cesión de derechos, acta de amojonamiento y libre de deuda', status: 'proyectado' },
 ]
 
 // ---------- Escrituración y titularidad ----------
