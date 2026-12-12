@@ -11,7 +11,8 @@ export default function robots(): MetadataRoute.Robots {
       // NO va acá: ahora es un redirect 301 a / (ver next.config.ts) y tiene que poder
       // rastrearse para que Google transfiera el link juice de la URL vieja.
       // /barrio-independencia: vista previa interna hasta que el loteo esté listo para publicar.
-      disallow: ['/v2', '/v3', '/v4/calibrar', '/mapa-preview', '/barrio-independencia', '/api'],
+      // /inicio: vista previa del inicio de Payé Desarrollos hasta mudar el dominio.
+      disallow: ['/v2', '/v3', '/v4/calibrar', '/mapa-preview', '/barrio-independencia', '/inicio', '/api'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   }

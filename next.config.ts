@@ -53,6 +53,9 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // Raíz fija en este proyecto: sin esto el servidor de desarrollo llegó a buscar módulos en
+  // C:\Users\agusj y se quedó sin memoria (dic. 2026).
+  turbopack: { root: import.meta.dirname },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }]
   },
