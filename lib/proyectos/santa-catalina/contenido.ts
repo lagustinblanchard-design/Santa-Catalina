@@ -19,8 +19,8 @@ export const SITE = {
 }
 
 // ---------- Servicios de infraestructura ----------
-// Estado real de ejecución de cada servicio, informado por la oficina el 10/11/2026
-// (reemplaza al reporte de julio, avance-2026-07.pdf). Actualizar acá cada vez que
+// Estado real de ejecución de cada servicio, según el informe de avance de Payé
+// Desarrollos de diciembre 2026 (reemplaza al dato de la oficina del 10/11/2026). Actualizar acá cada vez que
 // llegue un avance nuevo: la tarjeta de servicios, las etapas y las preguntas frecuentes
 // salen de estos datos.
 export type ServiceStatus = 'ejecutado' | 'en_obra' | 'proyectado'
@@ -31,11 +31,11 @@ export type ServiceStatus = 'ejecutado' | 'en_obra' | 'proyectado'
 export type AvanceLayerId = 'agua' | 'cloaca' | 'cordon' | 'ripio'
 
 export const SERVICES: Array<{ label: string; status: ServiceStatus | null; detail: string | null; layer: AvanceLayerId | null }> = [
-  { label: 'Agua corriente',  status: 'en_obra',    detail: '95% ejecutado', layer: 'agua' },
-  { label: 'Luz eléctrica',   status: 'en_obra',    detail: 'Inicio de obra', layer: null },
-  { label: 'Cloaca',          status: 'en_obra',    detail: '95% ejecutado', layer: 'cloaca' },
-  { label: 'Ripio',           status: 'en_obra',    detail: '90% ejecutado (apertura de calles 95%)', layer: 'ripio' },
-  { label: 'Cordón cuneta',   status: 'en_obra',    detail: '12 de 16 manzanas ejecutadas', layer: 'cordon' },
+  { label: 'Agua corriente',  status: 'en_obra',    detail: '98% ejecutado', layer: 'agua' },
+  { label: 'Luz eléctrica',   status: 'en_obra',    detail: 'Postes y herrajes del tendido eléctrico en obra', layer: null },
+  { label: 'Cloaca',          status: 'ejecutado',  detail: '100% ejecutado', layer: 'cloaca' },
+  { label: 'Ripio',           status: 'en_obra',    detail: '98% ejecutado', layer: 'ripio' },
+  { label: 'Cordón cuneta',   status: 'ejecutado',  detail: '100% ejecutado', layer: 'cordon' },
 ]
 
 // ---------- Entorno y accesos ----------
@@ -72,7 +72,7 @@ export const PROJECT_PHASES: Array<{
 }> = [
   { label: 'Aprobación municipal',         detail: SITE.ordinance, status: 'completado' },
   { label: 'Apertura de calles y mensura', detail: 'Mensura aprobada por el Catastro de la Provincia de Corrientes; apertura de calles 95% ejecutada', status: 'en_curso' },
-  { label: 'Infraestructura de servicios', detail: 'Agua y cloaca 95% ejecutadas; ripio 90%; cordón cuneta en 12 de 16 manzanas; luz en inicio de obra (nov. 2026)', status: 'en_curso' },
+  { label: 'Infraestructura de servicios', detail: 'Cloaca y cordón cuneta finalizados; agua corriente y ripio 98% ejecutados; tendido eléctrico en obra (dic. 2026)', status: 'en_curso' },
   { label: 'Escrituración',                detail: 'Documentos necesarios: cesión de derechos, acta de amojonamiento y libre de deuda', status: 'proyectado' },
 ]
 

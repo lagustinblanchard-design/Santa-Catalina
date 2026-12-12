@@ -12,7 +12,7 @@ const lista = (xs: string[]) => xs.slice(0, -1).join(', ') + ' y ' + xs[xs.lengt
 const tiempo = (label: string) => SURROUNDINGS.travelTimes.find((t) => t.label.startsWith(label))?.time
 
 const precios = Object.values(PRICES).map((p) => p.cashUSD)
-const estado: Record<string, string> = { ejecutado: 'ejecutado', en_obra: 'en obra', proyectado: 'proyectado' }
+const estado: Record<string, string> = { ejecutado: 'finalizado', en_obra: 'en obra', proyectado: 'proyectado' }
 
 export const FAQ: Array<{ q: string; a: string }> = [
   {
