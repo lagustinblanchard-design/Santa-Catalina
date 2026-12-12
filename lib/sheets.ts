@@ -1,5 +1,6 @@
 import type { LotStatus } from './data'
 import type { Proyecto } from './proyectos/tipos'
+import { checkCrmHealth } from './crm'
 
 function mapStatus(raw: string, note: string): LotStatus {
   const s = raw.toUpperCase().trim()
@@ -85,6 +86,7 @@ async function fetchManzana(sheetId: string, mz: number): Promise<Record<string,
 }
 
 export async function fetchLotStatuses(proyecto: Proyecto): Promise<Record<string, LotStatus>> {
+  if (proyecto.disponibilidad.fuente !== 'planilla') throw new Error(`${proyecto.nombre} no usa planilla`)
   const { sheetId, manzanas } = proyecto.disponibilidad
   const results = await Promise.all(manzanas.map((mz) => fetchManzana(sheetId, mz)))
   return Object.assign({}, ...results)
@@ -109,7 +111,22 @@ export type SheetHealthReport = {
 }
 
 export async function checkSheetHealth(proyecto: Proyecto): Promise<SheetHealthReport> {
-  const { sheetId, manzanas, totalLotes } = proyecto.disponibilidad
+  const d = proyecto.disponibilidad
+  if (d.fuente === 'crm') {
+    const { totalLots, unrecognized, faltantes } = await checkCrmHealth({ ...proyecto, disponibilidad: d })
+    const todos = [...unrecognized, ...faltantes.map((id) => ({ id, value: 'no está en el CRM' }))]
+    return {
+      ok: totalLots === d.totalLotes && todos.length === 0,
+      proyecto: proyecto.nombre,
+      expectedTotal: d.totalLotes,
+      totalLots,
+      perBlock: {},
+      emptyBlocks: [],
+      unrecognized: todos,
+      checkedAt: new Date().toISOString(),
+    }
+  }
+  const { sheetId, manzanas, totalLotes } = d
   const perBlock: Record<number, number> = {}
   const emptyBlocks: number[] = []
   const unrecognized: { id: string; value: string }[] = []

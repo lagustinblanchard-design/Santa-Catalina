@@ -29,12 +29,28 @@ async function checkProyecto(p: Proyecto) {
     const message = err instanceof Error ? err.message : String(err)
     const alert = await sendAlertEmail(
       `🔴 ${p.nombre} — el chequeo de disponibilidad no pudo correr`,
-      `<p>El chequeo diario del Sheet de disponibilidad falló por completo (no una manzana puntual, el proceso entero):</p><pre>${message}</pre>`
+      `<p>El chequeo diario de disponibilidad (${p.disponibilidad.fuente}) falló por completo (no una manzana puntual, el proceso entero):</p><pre>${message}</pre>`
     )
     return { proyecto: p.nombre, ok: false, error: message, alert }
   }
 
   if (report.ok) return report
+
+  // Loteos en el CRM: el problema es de datos cargados (lote de más/de menos o estado raro), no de una hoja.
+  if (p.disponibilidad.fuente === 'crm') {
+    const html = `
+      <p>El chequeo diario de disponibilidad de ${p.nombre} (CRM) encontró un problema:</p>
+      <ul>
+        <li><strong>Lotes en el CRM:</strong> ${report.totalLots} (esperado: ${report.expectedTotal})</li>
+        <li><strong>Lotes a revisar:</strong> ${report.unrecognized.map((u) => `${u.id} = "${u.value}"`).join(', ') || 'ninguno'}</li>
+      </ul>
+      <p>Los lotes con estado desconocido se muestran como no comercializables. Revisar el desarrollo
+      en el CRM (ref. externa de cada lote = id en la web, p. ej. M1-L1).</p>
+      <p style="color:#888;font-size:12px">Chequeado: ${report.checkedAt}</p>
+    `
+    const alert = await sendAlertEmail(`🔴 ${p.nombre} — disponibilidad desincronizada`, html)
+    return { ...report, alert }
+  }
 
   const html = `
     <p>El chequeo diario de disponibilidad de ${p.nombre} encontró un problema:</p>

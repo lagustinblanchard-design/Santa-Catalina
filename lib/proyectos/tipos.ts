@@ -54,13 +54,21 @@ export type Proyecto = {
   /** Centro del loteo, para encuadrar mapas y para los datos estructurados. */
   centro: { lat: number; lng: number }
 
-  disponibilidad: {
-    /** Planilla de Google Sheets publicada a la web, con una hoja "MZ <n>" por manzana. */
-    sheetId: string
-    manzanas: number[]
-    /** Total de lotes esperado: el chequeo diario avisa si la planilla no da este número. */
-    totalLotes: number
-  }
+  disponibilidad:
+    | {
+        /** Planilla de Google Sheets publicada a la web, con una hoja "MZ <n>" por manzana. */
+        fuente: 'planilla'
+        sheetId: string
+        manzanas: number[]
+        /** Total de lotes esperado: el chequeo diario avisa si la planilla no da este número. */
+        totalLotes: number
+      }
+    | {
+        /** CRM (api.payedesarrollos.com): GET /desarrollos/<slug>/disponibilidad → { lotes: {id: estado} }. */
+        fuente: 'crm'
+        slug: string
+        totalLotes: number
+      }
 
   plano: {
     lotes: Record<string, Forma>         // por id de lote ('M1-L1')

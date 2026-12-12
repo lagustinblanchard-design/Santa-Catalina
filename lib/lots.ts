@@ -1,6 +1,7 @@
 import type { LotStatus, LotSize } from './data'
 import type { Lot, Proyecto } from './proyectos/tipos'
 import { fetchLotStatuses } from './sheets'
+import { fetchLotStatusesCrm } from './crm'
 
 export type { Lot }
 
@@ -34,12 +35,13 @@ export function applyStatuses(proyecto: Proyecto, overrides: Record<string, LotS
   })
 }
 
-/** Lotes del proyecto con la disponibilidad en vivo de su planilla (respaldo si no responde). */
+/** Lotes del proyecto con la disponibilidad en vivo (planilla o CRM; respaldo si no responde). */
 export async function getLotes(proyecto: Proyecto): Promise<Lot[]> {
+  const d = proyecto.disponibilidad
   try {
-    return applyStatuses(proyecto, await fetchLotStatuses(proyecto))
+    return applyStatuses(proyecto, d.fuente === 'crm' ? await fetchLotStatusesCrm(d.slug) : await fetchLotStatuses(proyecto))
   } catch {
-    return proyecto.lotesRespaldo // planilla no disponible — usa el último relevamiento
+    return proyecto.lotesRespaldo // fuente no disponible — usa el último relevamiento
   }
 }
 

@@ -18,6 +18,7 @@ export const SANTA_CATALINA: Proyecto = {
   centro: { lat: -27.530160, lng: -58.805462 },
 
   disponibilidad: {
+    fuente: 'planilla',
     sheetId: process.env.GOOGLE_SHEETS_ID ?? '1lpt7vGJRwPf_xgW-xisHj-xShxyivt91surRRKfXb7c',
     manzanas: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
     totalLotes: 306,
