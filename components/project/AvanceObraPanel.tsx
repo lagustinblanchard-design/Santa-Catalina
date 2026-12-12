@@ -68,9 +68,8 @@ export default function AvanceObraPanel({ service, onClose }: { service: Service
         <div className="rounded-xl p-5 text-sm" style={{ background: '#F2ECE0', color: '#6B6660' }}>
           <p className="font-semibold" style={{ color: '#2E2A26' }}>Sin avance de obra para mostrar</p>
           <p className="mt-1">
-            La red eléctrica está <strong>proyectada</strong>. La obra comienza una vez que la DPEC
-            (Dirección Provincial de Energía de Corrientes) apruebe el proyecto — todavía no forma
-            parte del reporte de avance mensual.
+            La red eléctrica está <strong>en obra</strong>: postes y herrajes del tendido eléctrico
+            (informe de avance de diciembre 2026). Todavía no tiene mapa de avance.
           </p>
         </div>
       )}

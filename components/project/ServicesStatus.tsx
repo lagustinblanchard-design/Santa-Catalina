@@ -10,7 +10,7 @@ const ICONS: Record<string, ReactElement> = {
 }
 
 const STATUS_LABEL: Record<ServiceStatus, string> = {
-  ejecutado: 'Ejecutado',
+  ejecutado: 'Finalizado',
   en_obra: 'En obra',
   proyectado: 'Proyectado',
 }

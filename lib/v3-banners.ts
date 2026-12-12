@@ -30,7 +30,7 @@ export function getV3Banners(lots: Lot[]): V3Banner[] {
       key: 'proyecto',
       index: '01',
       title: 'El Proyecto',
-      hook: { value: '90', unit: '%', caption: 'agua y cloaca ya ejecutadas' },
+      hook: { value: '100', unit: '%', caption: 'cloaca y cordón cuneta finalizados' },
       anchor: '#proyecto',
       waMessage: 'Hola, quiero saber más sobre el avance de obra de Santa Catalina.',
       lead: 'No es un plano: es obra en marcha, con fechas y porcentajes reales.',
