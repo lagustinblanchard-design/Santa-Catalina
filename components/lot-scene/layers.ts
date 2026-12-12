@@ -167,7 +167,7 @@ export function buildLayers({ proyecto, features, filter, spotlight, zoomedIn, s
           id: 'lot-labels',
           data: features.filter((f) => !isDim(f.status)),
           getPosition: (d) => [...d.position, STATUS_ELEV[d.status] + 1.2] as [number, number, number],
-          getText: (d) => String(d.lot),
+          getText: (d) => d.etiqueta ?? String(d.lot),
           getSize: 11,
           sizeUnits: 'pixels',
           getColor: [255, 255, 255, 230],

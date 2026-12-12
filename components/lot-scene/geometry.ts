@@ -25,6 +25,7 @@ export type LotFeature = {
   id: string
   block: number
   lot: number
+  etiqueta?: string
   dims: string
   sqm: number
   status: LotStatus
@@ -42,6 +43,7 @@ export function buildFeatures(p: Proyecto, lots: Lot[]): LotFeature[] {
         id: l.id,
         block: l.block,
         lot: l.lot,
+        etiqueta: l.etiqueta,
         dims: l.dims,
         sqm: l.sqm,
         status: l.status,
