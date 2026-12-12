@@ -8,10 +8,12 @@ import { STATUS_HEX } from '@/components/lot-scene/constants'
 import { STATUS_LABELS, type LotStatus } from '@/lib/data'
 import { countByStatus, type Lot } from '@/lib/lots'
 import { useProyecto } from '@/lib/proyectos/contexto'
+import PlanoLoteo from '@/components/PlanoLoteo'
 
 export default function LoteoVistaPrevia({ lots }: { lots: Lot[] }) {
   const p = useProyecto()
   const [sel, setSel] = useState<LotFeature | null>(null)
+  const [vista, setVista] = useState<'3d' | 'plano'>('3d')
   const conteo = countByStatus(lots)
   const etiqueta = (f: LotFeature) => f.etiqueta ?? String(f.lot)
 
@@ -35,7 +37,23 @@ export default function LoteoVistaPrevia({ lots }: { lots: Lot[] }) {
           ))}
         </ul>
       </div>
-      {sel && (
+      <div className="absolute left-1/2 top-4 flex -translate-x-1/2 overflow-hidden rounded-full bg-black/70 text-sm text-white">
+        {(['3d', 'plano'] as const).map((v) => (
+          <button key={v} onClick={() => setVista(v)}
+            className={`px-4 py-1.5 ${vista === v ? 'bg-white font-semibold text-gray-900' : ''}`}>
+            {v === '3d' ? 'Vista 3D' : 'Plano'}
+          </button>
+        ))}
+      </div>
+      {vista === 'plano' && (
+        <div className="absolute inset-0 overflow-auto bg-slate-100 px-4 pb-8 pt-16">
+          <div className="mx-auto max-w-5xl rounded-xl bg-white p-4 shadow">
+            <h1 className="mb-2 text-lg font-bold text-gray-900">Plano de {p.nombre}</h1>
+            <PlanoLoteo lots={lots} />
+          </div>
+        </div>
+      )}
+      {vista === '3d' && sel && (
         <div className="absolute right-4 top-4 rounded-lg bg-black/80 px-4 py-3 text-white">
           <button className="float-right ml-4 text-white/60" onClick={() => setSel(null)} aria-label="Cerrar">✕</button>
           <p className="text-base font-bold">Lote {etiqueta(sel)}</p>

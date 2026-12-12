@@ -75,6 +75,8 @@ export type Proyecto = {
     letraManzana: Record<number, string> // letra catastral de cada manzana
     /** Espacios verdes / reservas municipales: se dibujan como parque, nunca como lotes. */
     reservas: { name: string; coords: Forma }[]
+    /** Nombres de calle para el plano 2D: posición del centro del texto y giro en grados. */
+    calles?: { nombre: string; x: number; y: number; angulo: number }[]
   }
 
   calibracion: Calibracion

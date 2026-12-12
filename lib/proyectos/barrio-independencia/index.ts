@@ -57,6 +57,12 @@ export const BARRIO_INDEPENDENCIA: Proyecto = {
     lotes,
     letraManzana: { 1: 'Oeste', 2: 'Este' },
     reservas: [],
+    calles: [
+      { nombre: 'Calle Los Charrúas', x: 85, y: 5, angulo: -6.8 },
+      { nombre: 'Calle Osvaldo Meabe', x: 110, y: 104, angulo: -7 },
+      { nombre: 'Calle Próspero Santillán', x: 6, y: 68, angulo: 70.6 },
+      { nombre: 'Calle Cura Brochero', x: 167, y: 47, angulo: 83.4 },
+    ],
   },
 
   // Ajuste por mínimos cuadrados sobre 8 pins de Google Maps (las 4 esquinas de cada manzana,
