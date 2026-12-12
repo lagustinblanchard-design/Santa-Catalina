@@ -20,7 +20,7 @@ import { listingJsonLd, faqJsonLd } from '@/lib/structured-data'
 const TITLE = `Lotes y terrenos en Corrientes Capital, en cuotas | ${SITE.name}`
 const DESCRIPTION =
   `Lotes y terrenos en Santa Catalina, Corrientes Capital: ${SITE.totalBlocks} manzanas aprobadas, ` +
-  `financiación en cuotas en pesos y dólares, escritura. Comercializa ${SITE.broker}.`
+  `financiación en cuotas en pesos y dólares. Comercializa ${SITE.broker}.`
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
