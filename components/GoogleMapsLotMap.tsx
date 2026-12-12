@@ -75,6 +75,8 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
   const poiMarkers  = useRef<google.maps.Marker[]>([])
   const routeLine   = useRef<google.maps.Polyline | null>(null)
   const placesCache = useRef<Map<string, NearbyPlace[]>>(new Map())
+  // Número de la última ruta/búsqueda pedida: una respuesta vieja que llega tarde se descarta.
+  const poiReq      = useRef(0)
   const [activePoi, setActivePoi] = useState<string | null>(null)
   const [places, setPlaces]       = useState<NearbyPlace[]>([])
   const [route, setRoute]         = useState<{ name: string; time: string; dist: string } | null>(null)
@@ -232,6 +234,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     setRoute(null)
   }
   const clearPoi = () => {
+    poiReq.current++ // descarta la ruta o búsqueda que siga en vuelo
     poiMarkers.current.forEach(m => m.setMap(null))
     poiMarkers.current = []
     clearRoute()
@@ -252,12 +255,14 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     if (!map) return
     clearRoute()
     setPoiMsg(null)
+    const req = ++poiReq.current
     try {
       const { Route } = await importLibrary('routes')
       const { routes } = await Route.computeRoutes({
         origin: proyecto.centro, destination, travelMode: 'DRIVING',
         fields: ['durationMillis', 'distanceMeters', 'path', 'viewport'],
       })
+      if (req !== poiReq.current) return // el visitante ya eligió otro destino
       const r = routes?.[0]
       if (!r?.path) throw new Error('sin ruta')
       routeLine.current = new google.maps.Polyline({
@@ -270,7 +275,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
         dist: r.distanceMeters ? `${(r.distanceMeters / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} km` : '',
       })
     } catch {
-      setPoiMsg('No se pudo calcular la ruta.')
+      if (req === poiReq.current) setPoiMsg('No se pudo calcular la ruta.')
     }
   }
 
@@ -285,6 +290,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
     if (!map) return
     clearPoi()
     setActivePoi(label)
+    const req = poiReq.current
     let found = placesCache.current.get(label)
     if (!found) {
       try {
@@ -299,10 +305,11 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
         found = res.flatMap(p => p.location ? [{ name: p.displayName ?? '', location: p.location.toJSON() }] : [])
         placesCache.current.set(label, found)
       } catch {
-        setPoiMsg('No se pudieron cargar los lugares cercanos.')
+        if (req === poiReq.current) setPoiMsg('No se pudieron cargar los lugares cercanos.')
         return
       }
     }
+    if (req !== poiReq.current) return // el visitante ya eligió otra cosa
     if (!found.length) {
       setPoiMsg('No encontramos lugares de este tipo a menos de 3 km.')
       return
