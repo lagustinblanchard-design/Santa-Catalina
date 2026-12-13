@@ -1,23 +1,172 @@
 import type { Metadata } from 'next'
-import { getLotes } from '@/lib/lots'
+import Link from 'next/link'
+import { getLotes, countByStatus } from '@/lib/lots'
 import { BARRIO_INDEPENDENCIA } from '@/lib/proyectos'
 import { ProyectoProvider } from '@/lib/proyectos/contexto'
-import LoteoVistaPrevia from '@/components/LoteoVistaPrevia'
+import { CERCA_A_PIE, SERVICIOS_BI } from '@/lib/proyectos/barrio-independencia/contenido'
+import PlanoLoteo from '@/components/PlanoLoteo'
+import ContactoHub from '@/components/hub/ContactoHub'
+import { HubFooter, HubHeader, Kicker } from '@/components/hub/HubChrome'
+import CERCANIAS from '@/components/hub/cercanias.json'
 
-// Vista previa interna de Barrio Independencia: sin enlazar ni indexar hasta que el loteo
-// esté listo (precios, plano final). La disponibilidad sale en vivo del CRM.
+// Página de Barrio Independencia: sin enlazar desde el sitio público ni indexar hasta el
+// lanzamiento. La disponibilidad sale en vivo del CRM. La vista 3D está en ./3d.
 export const metadata: Metadata = {
-  title: 'Barrio Independencia — vista previa',
+  title: 'Barrio Independencia — Payé Desarrollos',
+  description: 'Lotes en Barrio Independencia, Corrientes: un barrio que ya tiene vecinos, comercios y accesos rápidos.',
   robots: { index: false, follow: false },
 }
 
 export const dynamic = 'force-dynamic'
 
+const EN_AUTO = ['terminal', 'hospital', 'costanera', 'centro']
+  .map((id) => CERCANIAS.find((c) => c.id === id)!)
+  .map((c) => ({ nombre: c.nombre, min: (c.desde as Record<string, { min: number }>)['barrio-independencia'].min }))
+
+const img = 'h-full w-full object-cover'
+
 export default async function BarrioIndependenciaPage() {
-  const lots = await getLotes(BARRIO_INDEPENDENCIA)
+  const p = BARRIO_INDEPENDENCIA
+  const lots = await getLotes(p)
+  const conteo = countByStatus(lots)
+  const minutos = (n: string) => EN_AUTO.find((e) => e.nombre.startsWith(n))?.min
+
   return (
-    <ProyectoProvider slug={BARRIO_INDEPENDENCIA.slug}>
-      <LoteoVistaPrevia lots={lots} />
-    </ProyectoProvider>
+    <main className="bg-paye-bone">
+      <HubHeader fijo />
+
+      {/* eslint-disable @next/next/no-img-element */}
+      <section className="relative isolate overflow-hidden bg-paye-graphite">
+        <img src="/barrio-independencia/dron-2.jpg" alt="Vista aérea de Barrio Independencia y sus alrededores" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-paye-graphite via-paye-graphite/40 to-transparent" />
+        <div className="px-4 pb-14 pt-40 sm:px-8 sm:pb-20 sm:pt-56">
+          <div className="mx-auto max-w-6xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">Próximo lanzamiento · {p.ciudad}</p>
+            <h1 className="mt-3 text-4xl font-bold text-white sm:text-6xl">{p.nombre}</h1>
+            <p className="mt-4 max-w-2xl text-lg text-white/85 sm:text-xl">
+              {p.disponibilidad.totalLotes} lotes en un barrio que ya tiene vecinos, comercios y accesos rápidos.
+              Con los mismos servicios que Santa Catalina.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#contacto" className="rounded-lg bg-paye-red px-6 py-3 font-bold text-white hover:bg-paye-red/90">Quiero que me avisen</a>
+              <a href="#plano" className="rounded-lg bg-white/15 px-6 py-3 font-bold text-white ring-1 ring-white/40 backdrop-blur hover:bg-white/25">Ver el plano</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-6xl">
+          <Kicker>El barrio</Kicker>
+          <h2 className="mt-3 max-w-3xl text-3xl font-bold text-paye-graphite sm:text-4xl">Un barrio que ya está vivo</h2>
+          <div className="mt-10 grid gap-8 md:grid-cols-3">
+            {[
+              { t: 'Ya tiene vecinos', d: 'No es un loteo en medio del campo: está rodeado de casas habitadas, calles abiertas y vida de barrio desde el primer día.' },
+              { t: 'Accesos rápidos', d: `A 300 m de Av. Alta Gracia y a 350 m de Av. Paysandú. En auto, la terminal está a ${minutos('Terminal')} min, el Hospital Escuela a ${minutos('Hospital')} min y el centro a ${minutos('Centro')} min.` },
+              { t: 'Los servicios de Santa Catalina', d: `${SERVICIOS_BI.slice(0, -1).map((s, i) => (i ? s.toLowerCase() : s)).join(", ")} y ${SERVICIOS_BI.at(-1)!.toLowerCase()}: la misma infraestructura que hacemos en nuestro primer barrio.` },
+            ].map((v) => (
+              <div key={v.t} className="border-t-4 border-paye-red pt-5">
+                <h3 className="text-xl font-bold text-paye-graphite">{v.t}</h3>
+                <p className="mt-2 text-paye-gray-mid">{v.d}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-12 grid gap-3 sm:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="aspect-[16/10] overflow-hidden rounded-xl">
+                <img src={`/barrio-independencia/dron-${n}.jpg`} alt="Vista de dron del barrio" loading="lazy" className={img} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white px-4 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-6xl">
+          <Kicker>Alrededores</Kicker>
+          <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Todo a pocas cuadras</h2>
+          <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {CERCA_A_PIE.map((g) => (
+              <div key={g.grupo}>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-paye-red">{g.grupo}</h3>
+                <ul className="mt-3 divide-y divide-paye-gray-light/70">
+                  {g.lugares.map((l) => (
+                    <li key={l.nombre} className="flex items-baseline justify-between gap-4 py-2.5">
+                      <span className="text-paye-graphite">{l.nombre}</span>
+                      <span className="shrink-0 text-sm font-semibold text-paye-gray-mid">{l.m} m</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-paye-red">En auto</h3>
+              <ul className="mt-3 divide-y divide-paye-gray-light/70">
+                {EN_AUTO.map((l) => (
+                  <li key={l.nombre} className="flex items-baseline justify-between gap-4 py-2.5">
+                    <span className="text-paye-graphite">{l.nombre}</span>
+                    <span className="shrink-0 text-sm font-semibold text-paye-gray-mid">{l.min} min</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <p className="mt-8 text-xs text-paye-gray-mid">Distancias en línea recta desde el loteo. Tiempos en auto sin tránsito.</p>
+        </div>
+      </section>
+
+      <section className="px-4 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-6xl">
+          <Kicker>La maqueta</Kicker>
+          <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Así se ubica entre las casas del barrio</h2>
+          <p className="mt-4 max-w-2xl text-lg text-paye-gray-mid">En blanco, las dos manzanas de lotes; alrededor, el barrio que ya está construido.</p>
+          <div className="mt-10 grid gap-3 sm:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="aspect-[4/3] overflow-hidden rounded-xl sm:aspect-[3/4]">
+                <img src={`/barrio-independencia/maqueta-${n}.jpg`} alt="Maqueta de Barrio Independencia" loading="lazy" className={img} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      {/* eslint-enable @next/next/no-img-element */}
+
+      <section id="plano" className="scroll-mt-16 bg-white px-4 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <Kicker>Plano</Kicker>
+              <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Elegí tu lote</h2>
+              <p className="mt-3 text-paye-gray-mid">
+                <b className="text-paye-graphite">{conteo.DISPONIBLE ?? 0}</b> disponibles de {lots.length}
+                {conteo.RESERVADO > 0 && <> · {conteo.RESERVADO} reservados</>}
+                {conteo.VENDIDO > 0 && <> · {conteo.VENDIDO} vendidos</>}
+              </p>
+            </div>
+            <Link href="/barrio-independencia/3d" className="font-bold text-paye-red hover:underline">Verlo en 3D →</Link>
+          </div>
+          <div className="mt-8 rounded-2xl bg-paye-bone p-3 sm:p-6">
+            <ProyectoProvider slug={p.slug}>
+              <PlanoLoteo lots={lots} />
+            </ProyectoProvider>
+          </div>
+        </div>
+      </section>
+
+      <section id="contacto" className="scroll-mt-16 px-4 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <Kicker>Lanzamiento</Kicker>
+            <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Enterate primero</h2>
+            <p className="mt-4 text-lg text-paye-gray-mid">
+              Dejanos tus datos y te avisamos antes del lanzamiento, con precios y planes de cuotas.
+            </p>
+          </div>
+          <ContactoHub interes={p.nombre} />
+        </div>
+      </section>
+
+      <HubFooter />
+    </main>
   )
 }

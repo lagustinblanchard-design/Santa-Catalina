@@ -7,8 +7,8 @@ import { PROYECTOS } from '@/lib/proyectos'
 
 const OTROS = ['Tengo una tierra para proponer', 'Otra consulta']
 
-export default function ContactoHub() {
-  const [form, setForm] = useState({ name: '', phone: '', interest: '', message: '' })
+export default function ContactoHub({ interes = '' }: { interes?: string }) {
+  const [form, setForm] = useState({ name: '', phone: '', interest: interes, message: '' })
   const [estado, setEstado] = useState<'listo' | 'enviando' | 'enviado' | 'error'>('listo')
 
   const cambiar = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
