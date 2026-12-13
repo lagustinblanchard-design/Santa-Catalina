@@ -28,6 +28,7 @@ import { STATUS_HEX, HAS_TERRAIN_MESH } from '@/components/lot-scene/constants'
 import { ROTATE_DEG_PER_SEC, HOLD_MS } from '@/components/lot-scene/camera'
 import { buildFeatures } from '@/components/lot-scene/geometry'
 import { useProyecto } from '@/lib/proyectos/contexto'
+import { rutaTour, tieneTour } from '@/lib/tour360'
 import { getStoredRef } from '@/lib/agents'
 
 // ---------- Estilos ----------
@@ -451,6 +452,12 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
           <div className="pointer-events-auto flex shrink-0 gap-2">
             {mode === 'free' && (
               <>
+                {/* Tour 360: aparece sólo cuando hay fotos cargadas en lib/tour360. */}
+                {tieneTour(proyecto.slug) && (
+                  <Link href={rutaTour(proyecto.slug)} style={chipStyle(false)} aria-label="Tour 360">
+                    360° <span className="hidden sm:inline">Tour</span>
+                  </Link>
+                )}
                 {HAS_TERRAIN_MESH && (
                   <button
                     onClick={() => setPhotoMode((p) => (p === 'disponibilidad' ? 'fotorrealista' : 'disponibilidad'))}
@@ -682,6 +689,15 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
                 Ficha PDF
               </a>
             </div>
+            {tieneTour(proyecto.slug) && (
+              <Link
+                href={rutaTour(proyecto.slug, selected.id)}
+                className="block py-2 text-center"
+                style={{ fontFamily: HELVETICA, fontWeight: 700, fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', border: '1px solid #333', color: '#F5F0EB' }}
+              >
+                Mirá desde tu lote en 360°
+              </Link>
+            )}
             {similar.length > 0 && (
               <div className="mt-1 border-t pt-2" style={{ borderColor: '#222' }}>
                 <p style={{ fontFamily: HELVETICA, fontWeight: 700, fontSize: '0.55rem', letterSpacing: '0.1em', color: '#888', textTransform: 'uppercase' }}>

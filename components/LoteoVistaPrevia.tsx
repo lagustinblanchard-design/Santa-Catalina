@@ -9,6 +9,8 @@ import { STATUS_LABELS, type LotStatus } from '@/lib/data'
 import { countByStatus, type Lot } from '@/lib/lots'
 import { useProyecto } from '@/lib/proyectos/contexto'
 import PlanoLoteo from '@/components/PlanoLoteo'
+import Link from 'next/link'
+import { rutaTour, tieneTour } from '@/lib/tour360'
 
 export default function LoteoVistaPrevia({ lots }: { lots: Lot[] }) {
   const p = useProyecto()
@@ -59,6 +61,11 @@ export default function LoteoVistaPrevia({ lots }: { lots: Lot[] }) {
           <p className="text-base font-bold">Lote {etiqueta(sel)}</p>
           <p className="text-sm">{sel.sqm} m² · {sel.dims} m aprox.</p>
           <p className="text-sm" style={{ color: STATUS_HEX[sel.status] }}>{STATUS_LABELS[sel.status]}</p>
+          {tieneTour(p.slug) && (
+            <Link href={rutaTour(p.slug, sel.id)} className="mt-2 block rounded border border-white/30 px-3 py-1 text-center text-sm">
+              Mirá desde el lote en 360°
+            </Link>
+          )}
         </div>
       )}
     </main>
