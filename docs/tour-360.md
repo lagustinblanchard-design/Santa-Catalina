@@ -5,11 +5,13 @@ Vista 360 desde el dron con los lotes dibujados encima. Cada lote se pinta con e
 - Santa Catalina: `/tour-360`
 - Barrio Independencia: `/barrio-independencia/tour-360`
 
-Mientras un proyecto no tenga fotos cargadas, la página muestra "Pronto", no se indexa en Google y los botones "360°" del mapa 3D y de la ficha del lote no aparecen. Así la rama se puede publicar sin que cambie nada para los visitantes.
+**Está apagado.** Mientras no se confirme el tour, la variable de entorno `NEXT_PUBLIC_TOUR_360` queda vacía: las dos páginas dan 404 (también con `?ejemplo=1`), los botones "360°" del mapa 3D y de la ficha del lote no aparecen y nada figura en el sitemap ni en los menús. Así la rama se puede publicar sin que cambie nada para los visitantes. En `npm run dev` se ve igual, para probarlo en la computadora.
+
+Para prenderlo: en Vercel, `NEXT_PUBLIC_TOUR_360=1` y un nuevo deploy (la variable se lee al compilar). Aun prendido, mientras un proyecto no tenga fotos la página muestra "Pronto", no se indexa y los botones siguen ocultos.
 
 ## Ver cómo queda antes de tener fotos
 
-Agregá `?ejemplo=1` a la dirección: usa `public/tour-360/ejemplo.jpg`, una foto falsa con anillos de distancia, para ver los lotes dibujados y la ficha.
+Con el sitio corriendo en tu computadora (`npm run dev`), agregá `?ejemplo=1` a la dirección: usa `public/tour-360/ejemplo.jpg`, una foto falsa con anillos de distancia, para ver los lotes dibujados y la ficha.
 
 ## Cargar una foto del dron
 

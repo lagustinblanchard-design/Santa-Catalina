@@ -3,8 +3,11 @@
 //   2. Agregar una entrada en la lista del loteo, abajo, con el GPS y la altura del EXIF.
 //   3. Abrir /tour-360?ajustar=1 (o /barrio-independencia/tour-360?ajustar=1) y mover el
 //      rumbo hasta que los lotes calcen con la foto; copiar el número a la entrada.
-// Mientras la lista de un loteo esté vacía, el tour no se enlaza desde ningún lado y su
-// página dice "Pronto"; nada cambia para los visitantes.
+// TODO EL TOUR ESTÁ APAGADO hasta que NEXT_PUBLIC_TOUR_360=1 (ver tourActivo): las páginas
+// dan 404 y los botones no aparecen, aunque haya fotos cargadas. En `npm run dev` se ve
+// igual, para poder probarlo en la computadora.
+// Con la bandera prendida y la lista de un loteo vacía, su página dice "Pronto" y no se
+// enlaza desde ningún lado.
 import type { Panorama360 } from './tipos'
 import { metros } from './proyeccion'
 
@@ -29,8 +32,18 @@ export function panoramasDe(slug: string): Panorama360[] {
   return PANORAMAS[slug] ?? []
 }
 
+/**
+ * Bandera general del tour. Apagada por defecto: sólo se prende con la variable de entorno
+ * NEXT_PUBLIC_TOUR_360=1 (en Vercel, cuando se confirme que se hace el tour). En desarrollo
+ * local siempre está prendida.
+ */
+export function tourActivo(): boolean {
+  return process.env.NEXT_PUBLIC_TOUR_360 === '1' || process.env.NODE_ENV === 'development'
+}
+
+/** Si el loteo muestra el tour: bandera prendida y al menos una foto cargada. */
 export function tieneTour(slug: string): boolean {
-  return panoramasDe(slug).length > 0
+  return tourActivo() && panoramasDe(slug).length > 0
 }
 
 /** Ruta pública del tour de cada loteo. */
