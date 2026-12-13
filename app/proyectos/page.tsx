@@ -4,6 +4,9 @@ import ProyectoCard from '@/components/hub/ProyectoCard'
 import { PROYECTOS } from '@/lib/proyectos'
 import { SERVICES, SITE } from '@/lib/data'
 import { getConteos } from '@/lib/hub'
+import { getLotes } from '@/lib/lots'
+import Showroom from '@/components/showroom/Showroom'
+import { Kicker } from '@/components/hub/HubChrome'
 
 // Vista previa del hub de Payé Desarrollos: sin indexar hasta mudar el dominio.
 export const metadata: Metadata = {
@@ -30,7 +33,7 @@ function detalle(slug: string) {
 }
 
 export default async function Proyectos() {
-  const conteos = await getConteos()
+  const [conteos, lotes] = await Promise.all([getConteos(), Promise.all(PROYECTOS.map((p) => getLotes(p)))])
   return (
     <main className="bg-paye-bone">
       <HubHeader fijo />
@@ -38,6 +41,16 @@ export default async function Proyectos() {
       <section className="px-4 py-16 sm:px-8">
         <div className="mx-auto grid max-w-6xl gap-8 sm:grid-cols-2">
           {PROYECTOS.map((p) => <ProyectoCard key={p.slug} proyecto={p} conteo={conteos[p.slug]} detalle={detalle(p.slug)} />)}
+        </div>
+      </section>
+      <section className="bg-white px-4 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-6xl">
+          <Kicker>Showroom</Kicker>
+          <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Recorré cada loteo sin salir de la página</h2>
+          <p className="mt-3 max-w-2xl text-paye-gray-mid">Tocá un lote para ver sus medidas y su estado. Cambiá de ángulo con las flechas.</p>
+          <div className="mt-10 space-y-12">
+            {PROYECTOS.map((p, n) => <Showroom key={p.slug} slug={p.slug} nombre={p.nombre} lots={lotes[n]} manzanas={p.slug === 'barrio-independencia' ? p.plano.letraManzana : undefined} />)}
+          </div>
         </div>
       </section>
       <HubFooter />

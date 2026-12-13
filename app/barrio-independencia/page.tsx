@@ -5,6 +5,7 @@ import { BARRIO_INDEPENDENCIA } from '@/lib/proyectos'
 import { ProyectoProvider } from '@/lib/proyectos/contexto'
 import { CERCA_A_PIE, SERVICIOS_BI } from '@/lib/proyectos/barrio-independencia/contenido'
 import PlanoLoteo from '@/components/PlanoLoteo'
+import Showroom from '@/components/showroom/Showroom'
 import ContactoHub from '@/components/hub/ContactoHub'
 import { HubFooter, HubHeader, Kicker } from '@/components/hub/HubChrome'
 import CERCANIAS from '@/components/hub/cercanias.json'
@@ -143,13 +144,21 @@ export default async function BarrioIndependenciaPage() {
                 {conteo.VENDIDO > 0 && <> · {conteo.VENDIDO} vendidos</>}
               </p>
             </div>
-            <Link href="/barrio-independencia/3d" className="font-bold text-paye-red hover:underline">Verlo en 3D →</Link>
+            <Link href="/barrio-independencia/3d" className="font-bold text-paye-red hover:underline">Explorar en 3D →</Link>
           </div>
-          <div className="mt-8 rounded-2xl bg-paye-bone p-3 sm:p-6">
-            <ProyectoProvider slug={p.slug}>
-              <PlanoLoteo lots={lots} />
-            </ProyectoProvider>
+          <div className="mt-8">
+            <Showroom slug={p.slug} nombre={p.nombre} lots={lots} manzanas={p.plano.letraManzana} />
           </div>
+          <details className="group mt-6 rounded-2xl bg-paye-bone p-3 sm:p-6">
+            <summary className="cursor-pointer list-none font-bold text-paye-graphite">
+              Ver el plano con la numeración <span className="text-paye-red group-open:hidden">+</span>
+            </summary>
+            <div className="mt-4">
+              <ProyectoProvider slug={p.slug}>
+                <PlanoLoteo lots={lots} />
+              </ProyectoProvider>
+            </div>
+          </details>
         </div>
       </section>
 
