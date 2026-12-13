@@ -12,7 +12,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { PROYECTOS } from '@/lib/proyectos'
+import { DESTINO, NAV, type Conteo } from '@/lib/empresa'
 import VISTA from './vista-inicio.json'
 // Rutas en auto desde cada loteo (OSRM, sin tránsito) a lugares de referencia, ya proyectadas
 // a cada vista. Se regenera con scripts/inicio/cercanias.ts si cambia el encuadre o los lugares.
@@ -20,7 +22,6 @@ import CERCANIAS from './cercanias.json'
 
 const HELVETICA = "'Helvetica Neue', Helvetica, Arial, sans-serif"
 
-export type Conteo = { disponibles: number; reservados: number; vendidos: number }
 const ESTADOS = [
   { k: 'disponibles', color: '#22c55e' },
   { k: 'reservados', color: '#eab308' },
@@ -51,13 +52,6 @@ const minutos = (l: (typeof CERCANIAS)[number]) => {
   return a === b ? `${a} min` : `${a}–${b} min`
 }
 const km = (n: number) => n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-
-// A dónde lleva cada loteo y cómo se presenta. Santa Catalina hoy es la home de este mismo
-// sitio ('/'); cuando payedesarrollos.com sea el hub, pasa a '/santa-catalina'.
-const DESTINO: Record<string, { href: string; estado: string }> = {
-  'santa-catalina': { href: '/', estado: 'En venta' },
-  'barrio-independencia': { href: '/barrio-independencia', estado: 'Próximamente' },
-}
 
 type Fase = 'vuelo' | 'mapa'
 type Formato = keyof typeof VISTA
@@ -210,6 +204,15 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
           </div>
         </div>
       </div>
+
+      {/* Navegación institucional (en celular aparece al bajar, en la barra fija del inicio) */}
+      <nav className="absolute right-8 top-9 hidden gap-6 sm:flex" style={{ fontFamily: HELVETICA }}>
+        {NAV.map((n) => (
+          <Link key={n.href} href={n.href} className="text-sm font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] underline-offset-4 hover:underline">
+            {n.label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Cerca de: tiempos en auto desde los loteos; al tocar uno se dibujan las rutas. */}
       <style>{'@keyframes trazo{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}'}</style>

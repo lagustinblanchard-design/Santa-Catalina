@@ -8,6 +8,7 @@
 import { sendAlertEmail } from '@/lib/alert-email'
 import { SITE } from '@/lib/data'
 import { AGENTS } from '@/lib/agents'
+import { EMPRESA } from '@/lib/empresa'
 
 function escapeHtml(s: string): string {
   return s
@@ -18,7 +19,7 @@ function escapeHtml(s: string): string {
 }
 
 export async function POST(request: Request) {
-  let body: { name?: unknown; phone?: unknown; interest?: unknown; message?: unknown; ref?: unknown }
+  let body: { name?: unknown; phone?: unknown; interest?: unknown; message?: unknown; ref?: unknown; sitio?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -35,8 +36,14 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: 'Nombre y teléfono son obligatorios' }, { status: 400 })
   }
 
+  // El formulario institucional (components/hub/ContactoHub.tsx) marca sitio: va a la casilla de
+  // Payé Desarrollos cuando exista; mientras tanto, a la misma oficina que Santa Catalina.
+  const hub = body.sitio === 'paye-desarrollos'
+  const sitio = hub ? EMPRESA.nombre : SITE.name
+  const destino = hub ? EMPRESA.email ?? SITE.CONTACT_EMAIL : SITE.CONTACT_EMAIL
+
   const html = `
-    <p><strong>Nueva consulta desde el sitio de ${escapeHtml(SITE.name)}</strong></p>
+    <p><strong>Nueva consulta desde el sitio de ${escapeHtml(sitio)}</strong></p>
     <ul>
       <li><strong>Nombre:</strong> ${escapeHtml(name)}</li>
       <li><strong>Teléfono:</strong> ${escapeHtml(phone)}</li>
@@ -46,9 +53,9 @@ export async function POST(request: Request) {
     ${message ? `<p><strong>Mensaje:</strong><br>${escapeHtml(message).replace(/\n/g, '<br>')}</p>` : ''}
   `.trim()
 
-  const subject = `Consulta ${SITE.name} — ${interest || name}${agent ? ` [Ref: ${String(body.ref).toUpperCase()}]` : ''}`
+  const subject = `Consulta ${sitio} — ${interest || name}${agent ? ` [Ref: ${String(body.ref).toUpperCase()}]` : ''}`
   // La oficina recibe siempre todas las consultas; el agente del link, una copia aparte.
-  const result = await sendAlertEmail(subject, html, SITE.CONTACT_EMAIL)
+  const result = await sendAlertEmail(subject, html, destino)
 
   if (!result.sent) {
     return Response.json({ ok: false, error: result.reason }, { status: 502 })
