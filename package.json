@@ -9,7 +9,6 @@
     "plano:pdf": "node scripts/plano-pdf/build.mjs"
   },
   "dependencies": {
-    "@botpress/webchat": "^5.5.1",
     "@googlemaps/js-api-loader": "^2.0.2",
     "deck.gl": "^9.3.7",
     "motion": "^13.1.1",

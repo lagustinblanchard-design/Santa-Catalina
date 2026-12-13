@@ -11,9 +11,10 @@
  *
  * Protegida con CRON_SECRET: Vercel manda `Authorization: Bearer $CRON_SECRET` en
  * cada invocación programada (ver https://vercel.com/docs/cron-jobs/manage-cron-jobs).
- * Sin esa env var configurada, la ruta no exige el header — así funciona apenas se
- * despliega, sin bloquear nada, pero conviene setearla para que nadie más pueda
- * dispararla (y gastar la cuota de Resend) pegándole a la URL directamente.
+ * En producción la clave es obligatoria (está cargada en Vercel desde sep. 2026): si
+ * faltara, la ruta se niega en vez de quedar abierta, para que nadie pueda dispararla
+ * (y gastar la cuota de Resend) pegándole a la URL. En local y en previews sin la clave,
+ * sigue corriendo libre para poder probarla.
  */
 import { checkSheetHealth, type SheetHealthReport } from '@/lib/sheets'
 import { sendAlertEmail } from '@/lib/alert-email'
@@ -81,6 +82,9 @@ export async function GET(request: Request) {
     if (auth !== `Bearer ${cronSecret}`) {
       return Response.json({ error: 'unauthorized' }, { status: 401 })
     }
+  } else if (process.env.VERCEL_ENV === 'production') {
+    console.error('[cron] falta CRON_SECRET en producción: la ruta queda cerrada hasta cargarla')
+    return Response.json({ error: 'unauthorized' }, { status: 401 })
   }
 
   const results = await Promise.all(PROYECTOS.map(checkProyecto))
