@@ -8,6 +8,7 @@
 import { sendAlertEmail } from '@/lib/alert-email'
 import { SITE } from '@/lib/data'
 import { AGENTS } from '@/lib/agents'
+import { MAX_BODY_BYTES, allowByRate, checkFields, clientIp, verifyTurnstile } from '@/lib/contact-guard'
 
 function escapeHtml(s: string): string {
   return s
@@ -18,9 +19,29 @@ function escapeHtml(s: string): string {
 }
 
 export async function POST(request: Request) {
-  let body: { name?: unknown; phone?: unknown; interest?: unknown; message?: unknown; ref?: unknown }
+  // Frenos contra bots: ver lib/contact-guard.ts.
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+    return Response.json({ ok: false, error: 'Consulta demasiado larga' }, { status: 413 })
+  }
+  const ip = clientIp(request)
+  if (!allowByRate(ip)) {
+    return Response.json(
+      { ok: false, error: 'Recibimos varias consultas seguidas. Probá en unos minutos o escribinos por WhatsApp.' },
+      { status: 429 }
+    )
+  }
+
+  let body: {
+    name?: unknown; phone?: unknown; interest?: unknown; message?: unknown; ref?: unknown
+    website?: unknown; elapsedMs?: unknown; captcha?: unknown
+  }
   try {
-    body = await request.json()
+    const raw = await request.text()
+    if (raw.length > MAX_BODY_BYTES) {
+      return Response.json({ ok: false, error: 'Consulta demasiado larga' }, { status: 413 })
+    }
+    body = JSON.parse(raw)
+    if (!body || typeof body !== 'object') throw new Error('no es un objeto')
   } catch {
     return Response.json({ ok: false, error: 'JSON inválido' }, { status: 400 })
   }
@@ -31,8 +52,13 @@ export async function POST(request: Request) {
   const message = typeof body.message === 'string' ? body.message.trim() : ''
   const agent = typeof body.ref === 'string' && Object.hasOwn(AGENTS, body.ref) ? AGENTS[body.ref] : undefined
 
-  if (!name || !phone) {
-    return Response.json({ ok: false, error: 'Nombre y teléfono son obligatorios' }, { status: 400 })
+  const problem = checkFields({ name, phone, interest, message, website: body.website, elapsedMs: body.elapsedMs })
+  // Bot: se le contesta "ok" para que no reintente con otra estrategia, y no se manda nada.
+  if (problem === 'bot') return Response.json({ ok: true })
+  if (problem) return Response.json({ ok: false, error: problem }, { status: 400 })
+
+  if (!(await verifyTurnstile(body.captcha, ip))) {
+    return Response.json({ ok: false, error: 'No pudimos verificar el envío. Probá de nuevo.' }, { status: 400 })
   }
 
   const html = `
@@ -51,7 +77,9 @@ export async function POST(request: Request) {
   const result = await sendAlertEmail(subject, html, SITE.CONTACT_EMAIL)
 
   if (!result.sent) {
-    return Response.json({ ok: false, error: result.reason }, { status: 502 })
+    // El detalle técnico de Resend queda en los logs de Vercel, no en el navegador.
+    console.error(`[contact] consulta no enviada: ${result.reason}`)
+    return Response.json({ ok: false, error: 'No se pudo enviar la consulta' }, { status: 502 })
   }
 
   // Copia al agente sin cortar la respuesta: si falla, la consulta ya llegó a la oficina.
