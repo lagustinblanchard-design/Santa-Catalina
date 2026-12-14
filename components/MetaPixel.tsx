@@ -22,6 +22,7 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Script from 'next/script'
 import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_EVENT } from '@/lib/consent'
+import { esRutaPrivada } from '@/lib/privado'
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '1073694507423162'
 const PIXEL_ID_LEANDRO = process.env.NEXT_PUBLIC_META_PIXEL_ID_LEANDRO || '2744156389311895'
@@ -52,7 +53,7 @@ export default function MetaPixel() {
   // PageView en navegación del lado del cliente (el init del script ya manda el primero).
   const [firstPath] = useState(pathname)
   useEffect(() => {
-    if (allowed && pathname !== firstPath) trackMeta('PageView')
+    if (allowed && pathname !== firstPath && !esRutaPrivada(pathname)) trackMeta('PageView')
   }, [allowed, pathname, firstPath])
 
   useEffect(() => {
@@ -65,7 +66,8 @@ export default function MetaPixel() {
     return () => document.removeEventListener('click', onClick)
   }, [allowed])
 
-  if (!allowed) return null
+  // Portal de compradores: sin píxel (ver lib/privado.ts).
+  if (!allowed || esRutaPrivada(pathname)) return null
 
   return (
     <Script id="meta-pixel" strategy="afterInteractive">
