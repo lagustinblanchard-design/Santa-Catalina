@@ -17,7 +17,7 @@ export const SITE = {
   // WhatsApp de Pilu (número propio, conectado al CRM). Los botones de WhatsApp del sitio
   // muestran WA_NUMBER, pero al hacer clic sin ?ref= de un agente el visitante va a este
   // número (components/AgentRef.tsx), así entra al embudo de leads. Vacío = queda la oficina.
-  WA_NUMBER_PILU: '',
+  WA_NUMBER_PILU: '+5493794619726',
   WA_MESSAGE: 'Hola, me interesa información sobre Santa Catalina.',
   CONTACT_EMAIL: 'paye@remax.com.ar',
 }
