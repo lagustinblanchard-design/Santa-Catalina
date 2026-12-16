@@ -9,7 +9,7 @@ export function HubHeader({ fijo = false }: { fijo?: boolean }) {
         <Link href="/inicio" className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-paye-mark-bold.png" alt="" className="h-7 w-auto" />
-          <span className="hidden text-base font-bold text-paye-graphite sm:inline">{EMPRESA.nombre}</span>
+          <span className="hidden text-base font-bold text-paye-graphite sm:inline">{EMPRESA.marca}</span>
         </Link>
         <nav className="flex gap-5 text-sm font-semibold text-paye-graphite sm:gap-7">
           {NAV.map((n) => (

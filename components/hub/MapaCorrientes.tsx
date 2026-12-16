@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { PROYECTOS } from '@/lib/proyectos'
-import { DESTINO, NAV, type Conteo } from '@/lib/empresa'
+import { DESTINO, EMPRESA, NAV, type Conteo } from '@/lib/empresa'
 import VISTA from './vista-inicio.json'
 // Rutas en auto desde cada loteo (OSRM, sin tránsito) a lugares de referencia, ya proyectadas
 // a cada vista. Se regenera con scripts/inicio/cercanias.ts si cambia el encuadre o los lugares.
@@ -199,7 +199,7 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-paye-mark-bold.png" alt="" className="h-10 w-auto drop-shadow" />
           <div className="text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
-            <p className="text-xl font-bold leading-none sm:text-2xl">Payé Desarrollos</p>
+            <p className="text-xl font-bold leading-none sm:text-2xl">{EMPRESA.marca}</p>
             <p className="mt-1 text-xs uppercase tracking-[0.18em] text-white/85">Loteos en Corrientes</p>
           </div>
         </div>

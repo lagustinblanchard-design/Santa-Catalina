@@ -5,6 +5,8 @@
 // como "a confirmar" en lugar de inventarlo.
 export const EMPRESA = {
   nombre: 'Payé Desarrollos',
+  /** Texto del logo (junto al ícono): así, en mayúsculas y sin tilde. */
+  marca: 'DESARROLLOS PAYE',
   ciudad: 'Corrientes Capital',
   fundacion: 2023,
   fundador: 'Hernán Esteban Rossano',
