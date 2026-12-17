@@ -16,11 +16,16 @@ const FORMATOS = {
   celular: { css: [475, 844], recorte: 42, abajo: 230, px: [1080, 1920] },
 } as const
 
+// Puntos de la ciudad que también entran en el encuadre (Centro, Puente, UNNE), para que la
+// imagen muestre Corrientes entera y haya lugar para proyectos nuevos sin rehacerla.
+const CIUDAD: [number, number][] = [[-58.83951, -27.46333], [-58.85227, -27.47485], [-58.78301, -27.47048]]
+
 const salida: Record<string, unknown> = {}
 for (const [nombre, f] of Object.entries(FORMATOS)) {
   const [w, h] = f.css
-  const lngs = PROYECTOS.map((p) => p.centro.lng), lats = PROYECTOS.map((p) => p.centro.lat)
-  const m = 0.006
+  const lngs = [...PROYECTOS.map((p) => p.centro.lng), ...CIUDAD.map((c) => c[0])]
+  const lats = [...PROYECTOS.map((p) => p.centro.lat), ...CIUDAD.map((c) => c[1])]
+  const m = 0.004
   const fit = new WebMercatorViewport({ width: w, height: h }).fitBounds(
     [[Math.min(...lngs) - m, Math.min(...lats) - m], [Math.max(...lngs) + m, Math.max(...lats) + m]],
     { padding: { top: 110, bottom: f.abajo, left: 40 + f.recorte, right: 40 + f.recorte } },
