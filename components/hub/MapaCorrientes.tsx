@@ -10,7 +10,7 @@
  * se proyectan desde sus coordenadas con el mismo encuadre (vista-inicio.json, de scripts/inicio/vista-final.ts, con la
  * cámara de vistaDeArriba para cada formato). Sin mapa en vivo: no hay tiles ni WebGL.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { PROYECTOS } from '@/lib/proyectos'
@@ -56,6 +56,15 @@ const km = (n: number) => n.toLocaleString('es-AR', { minimumFractionDigits: 1, 
 type Fase = 'vuelo' | 'mapa'
 type Formato = keyof typeof VISTA
 
+// Punto más bajo de los loteos y las marcas en cada imagen (px): la vista se acomoda para que
+// quede por encima de las tarjetas de abajo.
+const masAbajo = (v: (typeof VISTA)[Formato]) =>
+  Math.max(...v.proyectos.flatMap((p) => [p.marca[1], ...(p.lotes.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter((_, i) => i % 2 === 1)]))
+const ABAJO: Record<Formato, number> = { escritorio: masAbajo(VISTA.escritorio), celular: masAbajo(VISTA.celular) }
+// Alto de lo que tapa la franja de abajo antes de poder medirlo (durante el video). En pantallas
+// anchas las tarjetas van a los costados y en el medio quedan sólo dos líneas de texto.
+const panelInicial = (formato: Formato, ancho: number) => (formato === 'celular' ? 280 : ancho >= 1024 ? 110 : 210)
+
 export default function MapaCorrientes({ conteos }: { conteos: Record<string, Conteo> }) {
   const router = useRouter()
   const [formato, setFormato] = useState<Formato | null>(null)
@@ -64,6 +73,10 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
   const [abriendo, setAbriendo] = useState<string | null>(null)
   const [lugarId, setLugarId] = useState<string | null>(null)
   const video = useRef<HTMLVideoElement>(null)
+  const raiz = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const pista = useRef<HTMLParagraphElement>(null)
+  const [caja, setCaja] = useState({ w: 0, h: 0, panel: 0 })
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
@@ -76,6 +89,22 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
     else video.current?.play().catch(() => setFase('mapa')) // sin autoplay (ahorro de datos): directo a la vista
     return () => { alto.removeEventListener('change', elegir); window.clearTimeout(timer.current) }
   }, [])
+
+  // Tamaño de la pantalla y de las tarjetas, para ubicar la vista.
+  useEffect(() => {
+    // Lo que tapa la franja de abajo en el medio de la pantalla: desde la línea "Tocá un
+    // proyecto" hasta el borde de abajo.
+    const medir = () => setCaja((c) => {
+      const r = raiz.current?.getBoundingClientRect()
+      const t = pista.current?.getBoundingClientRect().top
+      return { w: r?.width ?? 0, h: r?.height ?? 0, panel: r && t ? r.bottom - t : c.panel }
+    })
+    const ro = new ResizeObserver(medir)
+    if (raiz.current) ro.observe(raiz.current)
+    if (panel.current) ro.observe(panel.current)
+    medir()
+    return () => ro.disconnect()
+  }, [fase, abriendo, formato])
 
   const volar = () => {
     setFase('vuelo')
@@ -101,14 +130,27 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
   // ancho en computadora, de 1080 a ~475 en celular): mantiene el grosor de las rutas parejo.
   const escala = formato === 'celular' ? 0.44 : 0.74
 
+  // La vista cubre la pantalla (como object-cover) y, si hace falta, se agranda un poco y se
+  // corre hacia arriba para que los loteos queden por encima de las tarjetas de abajo.
+  let lienzo: CSSProperties | null = null
+  if (v && formato && caja.w && caja.h) {
+    const cubre = Math.max(caja.w / v.ancho, caja.h / v.alto)
+    const libre = (caja.panel || panelInicial(formato, caja.w)) + 24
+    const f = ABAJO[formato] / v.alto
+    const k = Math.max(1, libre / ((1 - f) * v.alto * cubre))
+    const ancho = v.ancho * cubre * k, alto = v.alto * cubre * k
+    const arriba = Math.max(caja.h - alto, Math.min((caja.h - alto) / 2, caja.h - libre - f * alto))
+    lienzo = { width: ancho, height: alto, left: (caja.w - ancho) / 2, top: arriba }
+  }
+
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#2b2440]" style={{ containerType: 'size' }}>
+    <div ref={raiz} className="relative h-full w-full overflow-hidden bg-[#2b2440]" style={{ containerType: 'size' }}>
       {/* Vista aérea fija: cubre la pantalla como object-cover; loteos y marcas van en el mismo
           lienzo, así quedan sobre su lugar con cualquier tamaño de pantalla. */}
       {v && (
         <div
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-          style={{ width: `max(100cqw, 100cqh * ${v.ancho / v.alto})`, height: `max(100cqh, 100cqw * ${v.alto / v.ancho})` }}
+          className={lienzo ? 'absolute' : 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'}
+          style={lienzo ?? { width: `max(100cqw, 100cqh * ${v.ancho / v.alto})`, height: `max(100cqh, 100cqw * ${v.alto / v.ancho})` }}
         >
           <div
             className="absolute inset-0 transition-transform duration-[1100ms] ease-in"
@@ -272,18 +314,21 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
 
       {/* Proyectos: tarjetas tocables (además de la imagen) */}
       {enMapa && !abriendo && (
-        <div className="absolute inset-x-0 bottom-0 px-4 pb-5 sm:px-8 sm:pb-8" style={{ fontFamily: HELVETICA }}>
-          <p className="mb-3 text-center text-sm font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+        <div ref={panel} className="absolute inset-x-0 bottom-0 px-4 pb-5 sm:px-8 sm:pb-8" style={{ fontFamily: HELVETICA }}>
+          {/* En pantallas anchas: tarjetas en las esquinas y el texto en el medio, así el centro
+              (donde caen los loteos) queda a la vista. */}
+          <div className="lg:grid lg:grid-cols-[minmax(0,340px)_1fr_minmax(0,340px)] lg:items-end lg:gap-x-6">
+          <p ref={pista} className="mb-3 text-center text-sm font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] lg:col-start-2 lg:row-start-1 lg:mb-2">
             Tocá un proyecto para conocerlo
           </p>
-          <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">
-            {PROYECTOS.map((p) => (
+          <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row lg:contents">
+            {PROYECTOS.map((p, i) => (
               <button
                 key={p.slug}
                 onClick={() => abrir(p.slug)}
                 onMouseEnter={() => setHover(p.slug)}
                 onMouseLeave={() => setHover(null)}
-                className="flex flex-1 items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-white transition-colors"
+                className={`flex flex-1 items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-white transition-colors lg:row-span-2 lg:row-start-1 ${i === 0 ? 'lg:col-start-1' : 'lg:col-start-3'}`}
                 style={{
                   background: hover === p.slug ? 'rgba(255,18,0,0.85)' : 'rgba(12,12,12,0.6)',
                   border: '1px solid rgba(255,255,255,0.16)',
@@ -311,10 +356,11 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
               </button>
             ))}
           </div>
-          <div className="mt-3 text-center">
+          <div className="mt-3 text-center lg:col-start-2 lg:row-start-2 lg:mt-0">
             <button onClick={volar} className="text-xs font-bold uppercase tracking-[0.15em] text-white/80 underline-offset-4 hover:underline">
               Ver el vuelo de nuevo
             </button>
+          </div>
           </div>
         </div>
       )}
