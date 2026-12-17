@@ -76,7 +76,11 @@ export const SANTA_CATALINA: Proyecto = {
   // campo antes del loteo) dentro de su huella de cobertura. bounds: de gdalwarp
   // -t_srs EPSG:4326 sobre el odm_orthophoto.tif original, no recalculado a mano.
   ortofoto: {
-    url: '/ortho-2607.webp',
+    // ortho-2607-calle.webp: mismo vuelo del 29/07, con la calle entre las manzanas 1-2-3 y
+    // 5-6-7 completada (en el vuelo estaba a medio abrir frente a M2/M6 y M3/M7; hoy ya está
+    // abierta). Se copió el tramo ya abierto frente a M1/M5 sobre esos dos tramos. Para volver
+    // al original, apuntar de nuevo a '/ortho-2607.webp'.
+    url: '/ortho-2607-calle.webp',
     fecha: '2026-07-29',
     bounds: [-58.809258, -27.5322673, -58.8012783, -27.5278509],
   },
