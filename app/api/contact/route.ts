@@ -4,8 +4,13 @@
  * dependía de que el visitante tuviera un cliente de correo configurado —
  * si no lo tenía, no pasaba nada y el formulario igual mostraba "enviado".
  * Esta ruta confirma la entrega real antes de mostrar éxito.
+ *
+ * Además carga la consulta como lead en el CRM (lib/crm-lead.ts), en paralelo con el mail: así el
+ * interesado queda en el reparto de leads aunque nadie lea el mail. Alcanza con que llegue por
+ * una de las dos vías para mostrar "enviado".
  */
 import { sendAlertEmail } from '@/lib/alert-email'
+import { enviarLeadCrm } from '@/lib/crm-lead'
 import { SITE } from '@/lib/data'
 import { AGENTS } from '@/lib/agents'
 import { MAX_BODY_BYTES, allowByRate, checkFields, clientIp, verifyTurnstile } from '@/lib/contact-guard'
@@ -16,6 +21,19 @@ function escapeHtml(s: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+}
+
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid']
+
+/** Solo los parámetros de campaña conocidos, como texto corto. */
+function cleanUtm(raw: unknown): Record<string, string> | null {
+  if (!raw || typeof raw !== 'object') return null
+  const out: Record<string, string> = {}
+  for (const k of UTM_KEYS) {
+    const v = (raw as Record<string, unknown>)[k]
+    if (typeof v === 'string' && v) out[k] = v.slice(0, 200)
+  }
+  return Object.keys(out).length ? out : null
 }
 
 export async function POST(request: Request) {
@@ -33,7 +51,7 @@ export async function POST(request: Request) {
 
   let body: {
     name?: unknown; phone?: unknown; interest?: unknown; message?: unknown; ref?: unknown
-    website?: unknown; elapsedMs?: unknown; captcha?: unknown
+    website?: unknown; elapsedMs?: unknown; captcha?: unknown; utm?: unknown; page?: unknown
   }
   try {
     const raw = await request.text()
@@ -74,12 +92,27 @@ export async function POST(request: Request) {
 
   const subject = `Consulta ${SITE.name} — ${interest || name}${agent ? ` [Ref: ${String(body.ref).toUpperCase()}]` : ''}`
   // La oficina recibe siempre todas las consultas; el agente del link, una copia aparte.
-  const result = await sendAlertEmail(subject, html, SITE.CONTACT_EMAIL)
+  // El mail y la carga en el CRM van en paralelo (ninguna espera a la otra).
+  const [result, crm] = await Promise.all([
+    sendAlertEmail(subject, html, SITE.CONTACT_EMAIL),
+    enviarLeadCrm({
+      nombre: name,
+      telefono: phone,
+      interes: interest,
+      mensaje: message,
+      ref: agent ? String(body.ref) : null,
+      utm: cleanUtm(body.utm),
+      page: typeof body.page === 'string' ? body.page.slice(0, 200) : null,
+    }),
+  ])
+  if (!crm.saved) console.error(`[contact] consulta no cargada en el CRM: ${crm.reason}`)
 
   if (!result.sent) {
     // El detalle técnico de Resend queda en los logs de Vercel, no en el navegador.
     console.error(`[contact] consulta no enviada: ${result.reason}`)
-    return Response.json({ ok: false, error: 'No se pudo enviar la consulta' }, { status: 502 })
+    // Si el CRM la guardó, el interesado no se pierde: se muestra "enviado" igual.
+    if (!crm.saved) return Response.json({ ok: false, error: 'No se pudo enviar la consulta' }, { status: 502 })
+    return Response.json({ ok: true })
   }
 
   // Copia al agente sin cortar la respuesta: si falla, la consulta ya llegó a la oficina.
