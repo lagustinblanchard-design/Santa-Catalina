@@ -199,6 +199,25 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
 
   useEffect(() => setMounted(true), [])
 
+  // iPhone/iPad: si un dedo del pellizco cae sobre un botón, la barra o la ficha (no sobre el
+  // canvas), Safari hace zoom de TODA la página en vez del mapa; después la página queda
+  // agrandada y el mapa se siente trabado hasta que uno la achica. Pasaba "a veces" porque
+  // depende de dónde apoyás los dedos. Safari no respeta user-scalable=no, pero sí cancelar
+  // sus eventos gesture*: así el pellizco de página no existe en /mapa-3d y el zoom es sólo
+  // el del mapa (deck.gl usa touch/pointer, no estos eventos).
+  useEffect(() => {
+    const block = (e: Event) => e.preventDefault()
+    const opts = { passive: false } as AddEventListenerOptions
+    document.addEventListener('gesturestart', block, opts)
+    document.addEventListener('gesturechange', block, opts)
+    document.addEventListener('gestureend', block, opts)
+    return () => {
+      document.removeEventListener('gesturestart', block, opts)
+      document.removeEventListener('gesturechange', block, opts)
+      document.removeEventListener('gestureend', block, opts)
+    }
+  }, [])
+
   // Disparador del reel de 10s (?reel=1) para el script de captura con Playwright — salta
   // la portada y arranca directo. Usa window.location.search en vez de useSearchParams
   // para no forzar un Suspense boundary en /mapa-3d (hoy es una ruta estática con ISR).
@@ -423,7 +442,9 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    // touch-action none en todo el recorrido: el doble toque o el pellizco sobre los
+    // controles no tienen que agrandar la página (sólo la fila de filtros se desliza de costado).
+    <div className="relative h-full w-full overflow-hidden" style={{ touchAction: 'none' }}>
       <LotScene
         ref={sceneRef}
         lots={lots}
@@ -514,7 +535,7 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
               arriba vuelve a envolver como siempre. El degradado de la derecha insinúa que
               hay más chips para deslizar (un overflow sin barra visible, si no, es invisible). */}
           <div className="relative">
-            <div className="no-scrollbar pointer-events-auto flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
+            <div className="no-scrollbar pointer-events-auto flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible" style={{ touchAction: 'pan-x' }}>
               <button onClick={() => setFilter('ALL')} style={{ ...chipStyle(filter === 'ALL'), flexShrink: 0 }}>
                 Todos <span style={{ opacity: 0.7 }} className="tabular-nums">{lots.length}</span>
               </button>
