@@ -114,7 +114,11 @@ const START_VIEW_STATE = {
   bearing: 40,
 }
 
-const IDLE_MS = 3200 // sin interacción → retoma la rotación automática
+// Sin interacción → retoma la rotación automática. Era 3200: en el celular, a los 3 s de
+// soltar (o con el dedo quieto en medio de un pellizco) la cámara volvía a girar sola y le
+// peleaba el gesto a la persona; con 12 s alcanza para leer una ficha o pensar el próximo
+// movimiento sin que el mapa se mueva solo.
+const IDLE_MS = 12000
 
 type Waypoint = {
   view: MapViewState
@@ -167,6 +171,10 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
   // Estado de la cámara cinemática vive en refs (no re-render) para que el loop de
   // rAF pueda leerlo cada frame sin reiniciarse cuando cambian filter/selected/mode.
   const lastInteractionRef = useRef(Date.now())
+  // true mientras hay un gesto en curso (dedo/mouse apoyado) o su inercia todavía corre:
+  // la rotación automática no toca la cámara en ese lapso, porque cada setViewState de
+  // afuera le cambia el punto de anclaje al controlador y el zoom/arrastre pega saltos.
+  const interactingRef = useRef(false)
   const selectedRef = useRef<LotFeature | null>(null)
   const modeRef = useRef(mode)
   useEffect(() => {
@@ -366,7 +374,12 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
       lastT = t
       const m = modeRef.current
       const idle = Date.now() - lastInteractionRef.current > IDLE_MS
-      const rotate = !reducedMotionRef.current && (m === 'portada' || (m === 'free' && idle && !selectedRef.current))
+      // Por si el último evento del gesto no llegó (soltar sin mover): no queda trabado.
+      if (idle) interactingRef.current = false
+      const rotate =
+        !reducedMotionRef.current &&
+        !interactingRef.current &&
+        (m === 'portada' || (m === 'free' && idle && !selectedRef.current))
       if (rotate) {
         const speed = m === 'portada' ? 1.1 : ROTATE_DEG_PER_SEC
         const current = sceneRef.current?.getViewState()
@@ -424,8 +437,12 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
           setSelected(f)
         }}
         onViewStateChange={({ interactionState }) => {
-          const { isDragging, isPanning, isRotating, isZooming } = interactionState
-          if (isDragging || isPanning || isRotating || isZooming) {
+          const { isDragging, isPanning, isRotating, isZooming, inTransition } = interactionState
+          const userGesture = Boolean(isDragging || isPanning || isRotating || isZooming)
+          // inTransition sólo cuenta si viene de un gesto (inercia); los vuelos del tour
+          // también son transiciones y ésos no tienen que frenar nada.
+          interactingRef.current = userGesture || (interactingRef.current && Boolean(inTransition))
+          if (userGesture || interactingRef.current) {
             lastInteractionRef.current = Date.now()
             // Si el usuario toma el control durante el tour, lo cortamos a modo libre.
             if (modeRef.current === 'tour') {

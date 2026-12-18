@@ -37,7 +37,7 @@ export type LotSceneHandle = {
 
 type ViewStateChangeInfo = {
   viewState: MapViewState
-  interactionState: { isDragging?: boolean; isPanning?: boolean; isRotating?: boolean; isZooming?: boolean }
+  interactionState: { isDragging?: boolean; isPanning?: boolean; isRotating?: boolean; isZooming?: boolean; inTransition?: boolean }
 }
 
 type LotSceneProps = {
