@@ -5,6 +5,7 @@ import { SITE } from '@/lib/data'
 import AnimateIn from './AnimateIn'
 import { trackMeta } from './MetaPixel'
 import { getStoredRef } from '@/lib/agents'
+import { getUtm } from '@/lib/pilu'
 import ContactGuardFields, { useContactGuard } from './ContactGuardFields'
 import { LIMITS } from '@/lib/contact-limits'
 
@@ -46,7 +47,8 @@ export default function ContactForm() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, ref: getStoredRef(), ...guard.payload() }),
+        // utm y página: el CRM los guarda en el lead para saber de qué campaña vino.
+        body: JSON.stringify({ ...form, ref: getStoredRef(), utm: getUtm(), page: window.location.pathname, ...guard.payload() }),
       })
       const data = await res.json().catch(() => null)
       if (res.status === 429 && data?.error) {

@@ -99,7 +99,7 @@ export function saveMessages(msgs: PiluMessage[]) {
 }
 
 /** Parámetros de campaña con los que el visitante llegó (se guardan la primera vez que aparecen). */
-function getUtm(): Record<string, string> {
+export function getUtm(): Record<string, string> {
   const s = ss()
   try {
     const stored = s?.getItem(UTM_KEY)
