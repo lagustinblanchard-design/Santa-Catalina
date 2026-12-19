@@ -11,8 +11,10 @@
  * - Los datos de contacto NO se piden al abrir. Pilu conversa primero; el formulario aparece
  *   cuando el visitante pide una persona, cuando el servidor lo indica (ask_contact), o se
  *   ofrece después de unos mensajes. Siempre con casilla de consentimiento (Ley 25.326).
- * - Se monta solo en la home: /mapa-3d es una pantalla completa con su propia ficha de lote
- *   abajo, y las fichas /lote y las páginas legales no son lugar para un chat.
+ * - Se monta en la home de Santa Catalina y en la web de Desarrollos Payé (/inicio, /proyectos,
+ *   /nosotros, /contacto, /barrio-independencia), con saludo y botones de cada lugar (`variante`).
+ *   No en /mapa-3d ni /barrio-independencia/3d (pantalla completa con su propia ficha abajo), ni en
+ *   las fichas /lote ni en las páginas legales. El CRM sabe en qué página está por `page`.
  * - Se apila arriba del botón de WhatsApp (que sigue siendo la salida directa si Pilu falla).
  */
 
@@ -35,15 +37,43 @@ import {
   type PiluIntent,
 } from '@/lib/pilu'
 
-const INTRO =
-  '¡Hola! 🐆 Soy Pilu, asistente virtual de Desarrollos Payé. Puedo contarle sobre los lotes de Santa Catalina, precios y formas de pago. Si prefiere hablar con una persona, avíseme.'
+/** Dónde está el chat: cambia el saludo y los botones; el cerebro es el mismo (en el CRM). */
+export type PiluVariante = 'santa-catalina' | 'empresa' | 'independencia'
 
-// Botones del saludo, con la intención que se le avisa al CRM (ver PiluIntent en lib/pilu.ts).
-const QUICK_REPLIES: { label: string; intent: PiluIntent }[] = [
-  { label: 'Ver precios', intent: 'precios' },
-  { label: 'Formas de pago', intent: 'formas_pago' },
-  { label: 'Quiero visitar el loteo', intent: 'visita' },
-]
+type Chip = { label: string; intent?: PiluIntent; avisar?: true }
+
+// Saludo y botones de cada lugar. `intent` se le avisa al CRM (ver PiluIntent en lib/pilu.ts).
+// Barrio Independencia todavía no salió a la venta: sin botón de precios, y "Quiero que me avisen"
+// abre directo el formulario.
+const SALUDO: Record<PiluVariante, { intro: string; chips: Chip[] }> = {
+  'santa-catalina': {
+    intro:
+      '¡Hola! 🐆 Soy Pilu, asistente virtual de Desarrollos Payé. Puedo contarle sobre los lotes de Santa Catalina, precios y formas de pago. Si prefiere hablar con una persona, avíseme.',
+    chips: [
+      { label: 'Ver precios', intent: 'precios' },
+      { label: 'Formas de pago', intent: 'formas_pago' },
+      { label: 'Quiero visitar el loteo', intent: 'visita' },
+    ],
+  },
+  empresa: {
+    intro:
+      '¡Hola! 🐆 Soy Pilu, asistente virtual de Desarrollos Payé. Le cuento quiénes somos y nuestros proyectos: Santa Catalina Distrito Payé, que está en venta, y el Barrio Independencia, que sale próximamente. ¿Qué le gustaría saber?',
+    chips: [
+      { label: '¿Qué es Desarrollos Payé?' },
+      { label: 'Santa Catalina' },
+      { label: 'Barrio Independencia' },
+    ],
+  },
+  independencia: {
+    intro:
+      '¡Hola! 🐆 Soy Pilu, asistente virtual de Desarrollos Payé. Le cuento sobre el Barrio Independencia: dónde queda y qué tiene cerca. Todavía no está a la venta, pero un asesor le puede avisar apenas salga.',
+    chips: [
+      { label: '¿Dónde queda?' },
+      { label: '¿Qué tiene cerca?' },
+      { label: 'Quiero que me avisen', avisar: true },
+    ],
+  },
+}
 const HUMAN_CHIP = 'Hablar con una persona'
 
 const LEAD_KEY = 'pilu_lead'
@@ -82,12 +112,13 @@ function Avatar({ size }: { size: number }) {
   )
 }
 
-export default function PiluChat() {
+export default function PiluChat({ variante = 'santa-catalina' }: { variante?: PiluVariante }) {
   if (!PILU_ENABLED) return null
-  return <PiluChatInner />
+  return <PiluChatInner variante={variante} />
 }
 
-function PiluChatInner() {
+function PiluChatInner({ variante }: { variante: PiluVariante }) {
+  const saludo = SALUDO[variante]
   const [open, setOpen] = useState(false)
   const [msgs, setMsgs] = useState<PiluMessage[]>([])
   const [text, setText] = useState('')
@@ -175,12 +206,19 @@ function PiluChatInner() {
     wasOpen.current = open
   }, [open])
 
-  function askForPerson() {
+  function askForPerson(avisar = false) {
     if (contact === 'sent') {
       push(makeMessage('pilu', 'Ya tengo sus datos: un asesor le va a escribir por WhatsApp. Si quiere, mientras tanto sigo ayudándolo por acá.'))
       return
     }
-    push(makeMessage('pilu', 'Con gusto. Déjeme su nombre y su WhatsApp y un asesor le escribe.'))
+    push(
+      makeMessage(
+        'pilu',
+        avisar
+          ? 'Con gusto. Déjeme su nombre y su WhatsApp y un asesor le avisa apenas salga a la venta.'
+          : 'Con gusto. Déjeme su nombre y su WhatsApp y un asesor le escribe.',
+      ),
+    )
     setContact('form')
   }
 
@@ -213,10 +251,10 @@ function PiluChatInner() {
     }
   }
 
-  function onChip(label: string, intent?: PiluIntent) {
-    if (label === HUMAN_CHIP) {
+  function onChip(label: string, intent?: PiluIntent, avisar?: boolean) {
+    if (label === HUMAN_CHIP || avisar) {
       push(makeMessage('user', label))
-      askForPerson()
+      askForPerson(avisar)
     } else {
       void send(label, false, intent)
     }
@@ -328,16 +366,16 @@ function PiluChatInner() {
             style={{ background: '#FBF8F2' }}
             aria-live="polite"
           >
-            <Bubble role="pilu" text={INTRO} />
+            <Bubble role="pilu" text={saludo.intro} />
             {msgs.map((m) => (
               <Bubble key={m.id} role={m.role} text={m.text} />
             ))}
 
             {userCount === 0 && contact === 'none' && (
               <Chips
-                items={[...QUICK_REPLIES, { label: HUMAN_CHIP }]}
+                items={[...saludo.chips, { label: HUMAN_CHIP } as Chip]}
                 disabled={pending}
-                onPick={(c) => onChip(c.label, 'intent' in c ? c.intent : undefined)}
+                onPick={(c) => onChip(c.label, c.intent, c.avisar)}
               />
             )}
 

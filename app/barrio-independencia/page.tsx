@@ -9,6 +9,7 @@ import Showroom from '@/components/showroom/Showroom'
 import ContactoHub from '@/components/hub/ContactoHub'
 import { HubFooter, HubHeader, Kicker } from '@/components/hub/HubChrome'
 import CERCANIAS from '@/components/hub/cercanias.json'
+import PiluChat from '@/components/pilu/PiluChat'
 
 // Página de Barrio Independencia: sin enlazar desde el sitio público ni indexar hasta el
 // lanzamiento. La disponibilidad sale en vivo del CRM. La vista 3D está en ./3d.
@@ -176,6 +177,8 @@ export default async function BarrioIndependenciaPage() {
       </section>
 
       <HubFooter />
+      {/* Pilu (apagado sin NEXT_PUBLIC_PILU_API_URL): habla de la empresa y de sus proyectos. */}
+      <PiluChat variante="independencia" />
     </main>
   )
 }

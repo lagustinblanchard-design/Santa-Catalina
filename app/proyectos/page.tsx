@@ -7,6 +7,7 @@ import { getConteos } from '@/lib/hub'
 import { getLotes } from '@/lib/lots'
 import Showroom from '@/components/showroom/Showroom'
 import { Kicker } from '@/components/hub/HubChrome'
+import PiluChat from '@/components/pilu/PiluChat'
 
 // Vista previa del hub de Payé Desarrollos: sin indexar hasta mudar el dominio.
 export const metadata: Metadata = {
@@ -54,6 +55,8 @@ export default async function Proyectos() {
         </div>
       </section>
       <HubFooter />
+      {/* Pilu (apagado sin NEXT_PUBLIC_PILU_API_URL): habla de la empresa y de sus proyectos. */}
+      <PiluChat variante="empresa" />
     </main>
   )
 }

@@ -4,6 +4,7 @@ import { Falta, HubFooter, HubHeader, HubHero, Kicker } from '@/components/hub/H
 import { EMPRESA, PASOS } from '@/lib/empresa'
 import { SERVICES, SITE } from '@/lib/data'
 import { PROYECTOS } from '@/lib/proyectos'
+import PiluChat from '@/components/pilu/PiluChat'
 
 // Vista previa del hub de Payé Desarrollos: sin indexar hasta mudar el dominio.
 // Textos en borrador: lo marcado "a confirmar" falta que lo complete la empresa.
@@ -105,6 +106,8 @@ export default function Nosotros() {
         <Link href="/contacto" className="mt-6 inline-block rounded-lg bg-paye-red px-6 py-3 font-bold text-white hover:brightness-110">Contactanos</Link>
       </section>
       <HubFooter />
+      {/* Pilu (apagado sin NEXT_PUBLIC_PILU_API_URL): habla de la empresa y de sus proyectos. */}
+      <PiluChat variante="empresa" />
     </main>
   )
 }

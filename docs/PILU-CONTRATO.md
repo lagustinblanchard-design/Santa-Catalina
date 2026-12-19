@@ -28,7 +28,7 @@ El navegador llama directo (no pasa por esta web), `credentials: 'omit'`.
 | `lead` | objeto | Ausente en el chat normal. Ver abajo. |
 | `ref` | string \| null | Código del agente cuyo link trajo al visitante (`?ref=fabricio`, ver `lib/agents.ts`). Si es válido, el lead se asigna **directo a ese agente** (si no, reparto normal). Puede traer un código que el CRM no conoce: validar. |
 | `utm` | objeto | `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `fbclid` con los que llegó (los que existan). Es atribución de campaña: guardarla con el lead. |
-| `page` | string | Ruta donde está el visitante (hoy siempre `/`). |
+| `page` | string | Ruta donde está el visitante: `/` (home de Santa Catalina) o una página de la web de Desarrollos Payé (`/inicio`, `/proyectos`, `/nosotros`, `/contacto`, `/barrio-independencia`). El CRM la usa para saber de qué proyecto se habla (ver `proyecto_en_charla` en `core/pilu.py`). |
 
 `lead` (se manda cuando el visitante completa el formulario, **siempre sin `message`**):
 
@@ -65,7 +65,8 @@ Errores: `429` = rate limit (la web muestra "muchos mensajes seguidos"); cualqui
 
 ## Qué hace la web que conviene saber
 
-- Se monta **solo en la home**; no en `/mapa-3d`, `/lote/*` ni las páginas legales.
+- Se monta en la home de Santa Catalina y en las páginas de la web de Desarrollos Payé (`/inicio`, `/proyectos`, `/nosotros`, `/contacto`, `/barrio-independencia`), con saludo y botones propios de cada lugar (`variante` en `PiluChat.tsx`); no en `/mapa-3d`, `/barrio-independencia/3d`, `/lote/*` ni las páginas legales.
+- Barrio Independencia todavía no está a la venta: en su página no hay botón de precios, y "Quiero que me avisen" abre directo el formulario. El CRM nunca da precios de Independencia.
 - El formulario de contacto aparece cuando: el visitante toca "Hablar con una persona", el servidor responde `ask_contact: true`, o se le ofrece después de 4 mensajes (puede rechazarlo con "Seguir chateando").
 - Al confirmar el lead dispara el evento `Lead` del píxel de Meta (solo si aceptó cookies) con `content_name: 'Pilu'`.
 - Si Pilu falla, el visitante tiene un link a WhatsApp; ese link pasa por `AgentRef` y va al número del agente del `?ref=`.

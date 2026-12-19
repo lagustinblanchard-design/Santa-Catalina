@@ -3,6 +3,7 @@ import MapaCorrientes from '@/components/hub/MapaCorrientes'
 import SeccionesInicio from '@/components/hub/SeccionesInicio'
 import { HubFooter, HubHeader } from '@/components/hub/HubChrome'
 import { getConteos } from '@/lib/hub'
+import PiluChat from '@/components/pilu/PiluChat'
 
 // Vista previa interna del inicio de Payé Desarrollos (hub de payedesarrollos.com): sin
 // enlazar ni indexar hasta mudar el dominio. Cuando el hub esté listo, esto pasa a ser '/'.
@@ -26,6 +27,8 @@ export default async function InicioPreview() {
       <HubHeader fijo />
       <SeccionesInicio conteos={conteos} />
       <HubFooter />
+      {/* Pilu (apagado sin NEXT_PUBLIC_PILU_API_URL): habla de la empresa y de sus proyectos. */}
+      <PiluChat variante="empresa" />
     </main>
   )
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Falta, HubFooter, HubHeader, HubHero } from '@/components/hub/HubChrome'
 import ContactoHub from '@/components/hub/ContactoHub'
 import { EMPRESA } from '@/lib/empresa'
+import PiluChat from '@/components/pilu/PiluChat'
 
 // Vista previa del hub de Payé Desarrollos: sin indexar hasta mudar el dominio.
 export const metadata: Metadata = {
@@ -38,6 +39,8 @@ export default function Contacto() {
         </div>
       </section>
       <HubFooter />
+      {/* Pilu (apagado sin NEXT_PUBLIC_PILU_API_URL): habla de la empresa y de sus proyectos. */}
+      <PiluChat variante="empresa" />
     </main>
   )
 }
