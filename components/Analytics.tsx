@@ -13,12 +13,15 @@
 
 import { useEffect, useState } from 'react'
 import Script from 'next/script'
+import { usePathname } from 'next/navigation'
 import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_EVENT } from '@/lib/consent'
+import { esRutaPrivada } from '@/lib/privado'
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID
 
 export default function Analytics() {
   const [allowed, setAllowed] = useState(false)
+  const pathname = usePathname()
 
   useEffect(() => {
     if (!GA_ID) return
@@ -32,7 +35,8 @@ export default function Analytics() {
     return () => window.removeEventListener(COOKIE_CONSENT_EVENT, onAccept)
   }, [])
 
-  if (!GA_ID || !allowed) return null
+  // Portal de compradores: sin analítica (ver lib/privado.ts).
+  if (!GA_ID || !allowed || esRutaPrivada(pathname)) return null
 
   return (
     <>
