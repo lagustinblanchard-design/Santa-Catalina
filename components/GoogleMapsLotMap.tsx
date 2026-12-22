@@ -26,6 +26,7 @@ const STATUS_COLOR: Record<LotStatus, { fill: string; stroke: string }> = {
   VENDIDO:            { fill: '#fecaca', stroke: '#dc2626' },
   FIDEICOMISO:        { fill: '#e9d5ff', stroke: '#9333ea' },
   NO_COMERCIALIZABLE: { fill: '#e5e7eb', stroke: '#9ca3af' },
+  CONSULTAR:          { fill: '#bfdbfe', stroke: '#2563eb' },
 }
 const STATUS_HOVER: Record<LotStatus, string> = {
   DISPONIBLE:         '#4ade80',
@@ -33,6 +34,7 @@ const STATUS_HOVER: Record<LotStatus, string> = {
   VENDIDO:            '#f87171',
   FIDEICOMISO:        '#c084fc',
   NO_COMERCIALIZABLE: '#d1d5db',
+  CONSULTAR:          '#93c5fd',
 }
 
 const STATUSES = Object.keys(STATUS_LABELS) as LotStatus[]
@@ -162,7 +164,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
                 <div style="font-size:10px;color:#94a3b8;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:2px">Precio</div>
                 <div style="font-size:18px;font-weight:800;color:#dc2626">USD ${lot.price.toLocaleString('es-AR')}</div>
               </div>` : ''}
-              ${lot.status === 'DISPONIBLE' ? `
+              ${lot.status === 'DISPONIBLE' || lot.status === 'CONSULTAR' ? `
               <a href="#contacto" style="display:block;text-align:center;background:#dc2626;color:#fff;font-size:13px;font-weight:700;padding:9px;border-radius:7px;text-decoration:none;letter-spacing:0.03em">Consultar disponibilidad →</a>` : ''}
             </div>
           </div>`
@@ -355,7 +357,7 @@ export default function GoogleMapsLotMap({ lots }: { lots: Lot[] }) {
             Todos
             <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-bold text-gray-700">{lots.length}</span>
           </button>
-          {STATUSES.map(s => (
+          {STATUSES.filter(s => s !== 'CONSULTAR' || totalCounts[s] > 0).map(s => (
             <button
               key={s}
               onClick={() => handleFilterClick(s)}

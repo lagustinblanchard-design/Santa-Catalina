@@ -337,7 +337,8 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
         view: { ...base, longitude: INITIAL_VIEW_STATE.longitude, latitude: INITIAL_VIEW_STATE.latitude, zoom: 16.2, pitch: 30, bearing: -55 },
         title: `A ${SURROUNDINGS.travelTimes.find(t => t.label === 'Centro de Corrientes')?.time.split(' ')[0]} minutos del centro`, sub: 'Escuelas, salud y transporte cerca', duration: 4800,
       },
-    ]
+    // Sin ningún disponible confirmado (planilla caída) esa parada se saltea.
+    ].filter((w) => w.spotlight !== 'DISPONIBLE' || counts.DISPONIBLE > 0)
   }, [dispCenter, counts])
 
   // 'reel' usa el guion de avance de obra (PROGRESS_WAYPOINTS); 'tour' usa el de venta.
@@ -689,7 +690,7 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
                 </p>
               </div>
             )}
-            {selected.status === 'DISPONIBLE' && (
+            {(selected.status === 'DISPONIBLE' || selected.status === 'CONSULTAR') && (
               <a
                 href={`https://wa.me/${SITE.WA_NUMBER.replace(/\D/g, '')}?text=${encodeURIComponent(
                   `Hola, me interesa el Lote ${selected.lot} de la Manzana ${selected.block} — Santa Catalina.`
@@ -723,7 +724,7 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
             {similar.length > 0 && (
               <div className="mt-1 border-t pt-2" style={{ borderColor: '#222' }}>
                 <p style={{ fontFamily: HELVETICA, fontWeight: 700, fontSize: '0.55rem', letterSpacing: '0.1em', color: '#888', textTransform: 'uppercase' }}>
-                  {selected.status === 'DISPONIBLE' ? 'Lotes similares disponibles' : 'Este lote no está disponible — mirá estos'}
+                  {selected.status === 'DISPONIBLE' || selected.status === 'CONSULTAR' ? 'Lotes similares disponibles' : 'Este lote no está disponible — mirá estos'}
                 </p>
                 <div className="mt-1.5 flex flex-col gap-1">
                   {similar.map((f) => (

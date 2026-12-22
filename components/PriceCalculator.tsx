@@ -22,7 +22,7 @@ function fmt(n: number, currency: 'USD' | 'ARS' = 'USD') {
     : `$ ${n.toLocaleString('es-AR')}`
 }
 
-export default function PriceCalculator({ available }: { available: Partial<Record<LotSize, number>> }) {
+export default function PriceCalculator({ available }: { available: Partial<Record<LotSize, number | null>> }) {
   const [size, setSize]         = useState<LotSize>('12x28')
   const [modality, setModality] = useState<Modality>('contado')
 

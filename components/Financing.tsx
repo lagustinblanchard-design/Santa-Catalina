@@ -13,7 +13,7 @@ function fmt(n: number, currency: 'USD' | 'ARS' = 'USD') {
     : `$ ${n.toLocaleString('es-AR')}`
 }
 
-export default function Financing({ available }: { available: Partial<Record<LotSize, number>> }) {
+export default function Financing({ available }: { available: Partial<Record<LotSize, number | null>> }) {
   // Opción 1 — hasta 2 filas por tamaño (Pesos / USD), cada una condicionada
   // a que exista ese tramo de financiación (mismo criterio que el loop original).
   const rows12 = SIZES.filter((s) => FINANCING_12[s]).flatMap((size) => {
@@ -45,7 +45,7 @@ export default function Financing({ available }: { available: Partial<Record<Lot
   // 36 cuotas en pesos: solo las medidas que la planilla da como disponibles (hoy el 12×28).
   const rows36Pesos = SIZES.filter((s) => FINANCING_36_PESOS[s]).map((size) => {
     const f = FINANCING_36_PESOS[size]!
-    const n = available[size] ?? 0
+    const n = available[size]
     return {
       key: `${size}-pesos`,
       cells: {
@@ -56,7 +56,7 @@ export default function Financing({ available }: { available: Partial<Record<Lot
         disponibilidad: (
           <span
             className="rounded-full px-2 py-0.5 text-xs font-medium"
-            style={n === 0 ? { background: '#fef2f2', color: '#AA1120' } : { background: '#f0fdf4', color: '#166534' }}
+            style={!n ? { background: '#fef2f2', color: '#AA1120' } : { background: '#f0fdf4', color: '#166534' }}
           >
             {availabilityLabel(n)}
           </span>
@@ -67,7 +67,7 @@ export default function Financing({ available }: { available: Partial<Record<Lot
 
   const rows36 = SIZES.filter((s) => FINANCING_36[s]).map((size) => {
     const f = FINANCING_36[size]!
-    const n = available[size] ?? 0
+    const n = available[size]
     return {
       key: size,
       cells: {
@@ -78,7 +78,7 @@ export default function Financing({ available }: { available: Partial<Record<Lot
         disponibilidad: (
           <span
             className="rounded-full px-2 py-0.5 text-xs font-medium"
-            style={n === 0 ? { background: '#fef2f2', color: '#AA1120' } : { background: '#f0fdf4', color: '#166534' }}
+            style={!n ? { background: '#fef2f2', color: '#AA1120' } : { background: '#f0fdf4', color: '#166534' }}
           >
             {availabilityLabel(n)}
           </span>

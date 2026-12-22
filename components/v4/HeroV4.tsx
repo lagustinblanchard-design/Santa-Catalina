@@ -19,10 +19,16 @@ const fadeUp = (delay = 0) => ({
 
 type NetworkInformation = { saveData?: boolean; effectiveType?: string }
 
-export default function HeroV4({ lots }: { lots: Lot[] }) {
+export default function HeroV4({ lots, enVivo }: { lots: Lot[]; enVivo: boolean }) {
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const disponibles = countByStatus(lots).DISPONIBLE ?? 0
+  // "Hoy" y "en vivo" sólo si la planilla se leyó recién; si no, el número puede ser viejo o parcial.
+  const cartel = enVivo
+    ? { n: `${disponibles} de ${lots.length}`, texto: 'lotes disponibles hoy', nota: 'actualizado en vivo' }
+    : disponibles > 0
+      ? { n: `${disponibles} de ${lots.length}`, texto: 'lotes disponibles', nota: 'confirmá con un asesor' }
+      : { n: `${lots.length}`, texto: 'lotes', nota: 'consultá disponibilidad' }
   const waHref = `https://wa.me/${SITE.WA_NUMBER.replace(/\D/g, '')}?text=${encodeURIComponent(SITE.WA_MESSAGE)}`
   // El Hero sigue montado (no es el sticky) mientras el usuario recorre las
   // 7 pantallas de abajo — sin esto el video queda decodificando en loop para
@@ -73,11 +79,11 @@ export default function HeroV4({ lots }: { lots: Lot[] }) {
 
       <div className="relative z-10 mx-auto max-w-4xl px-6 text-center text-white">
         <motion.div {...fadeUp(0.1)} className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm backdrop-blur-sm">
-          <span className="h-2 w-2 rounded-full" style={{ background: '#4ADE80' }} />
-          <span className="font-bold text-white">{disponibles} de {lots.length}</span>
-          <span style={{ color: 'rgba(242,236,224,0.75)' }}>lotes disponibles hoy</span>
+          <span className="h-2 w-2 rounded-full" style={{ background: enVivo ? '#4ADE80' : '#FBBF24' }} />
+          <span className="font-bold text-white">{cartel.n}</span>
+          <span style={{ color: 'rgba(242,236,224,0.75)' }}>{cartel.texto}</span>
           <span style={{ color: 'rgba(242,236,224,0.5)' }}>·</span>
-          <span style={{ color: 'rgba(242,236,224,0.55)' }}>actualizado en vivo</span>
+          <span style={{ color: 'rgba(242,236,224,0.55)' }}>{cartel.nota}</span>
         </motion.div>
 
         <motion.h1 {...fadeUp(0.25)} className="mb-4 text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-7xl" style={{ letterSpacing: '-0.025em' }}>

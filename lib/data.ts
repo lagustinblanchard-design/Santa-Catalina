@@ -8,11 +8,13 @@ export * from './proyectos/santa-catalina/contenido'
 
 // Disponibilidad de la tabla de 36 cuotas: NO va acá; sale en vivo de la planilla (availableBySize en lib/lots.ts).
 // Acá solo el texto, para que la calculadora (cliente) no importe lib/lots entero.
-export function availabilityLabel(n = 0): string {
+export function availabilityLabel(n: number | null = 0): string {
+  if (n === null) return 'Consultar'
   return n === 0 ? 'Sin unidades' : n === 1 ? '1 lote disponible' : `${n} lotes disponibles`
 }
 
 export type LotStatus = 'DISPONIBLE' | 'RESERVADO' | 'VENDIDO' | 'FIDEICOMISO' | 'NO_COMERCIALIZABLE'
+  | 'CONSULTAR' // sin dato confiable de la planilla: nunca se ofrece como disponible
 
 export const STATUS_LABELS: Record<LotStatus, string> = {
   DISPONIBLE:        'Disponible',
@@ -20,6 +22,7 @@ export const STATUS_LABELS: Record<LotStatus, string> = {
   VENDIDO:           'Vendido',
   FIDEICOMISO:       'Acuerdo privado',
   NO_COMERCIALIZABLE: 'No comercializable',
+  CONSULTAR:         'Consultar',
 }
 
 export const STATUS_COLORS: Record<LotStatus, string> = {
@@ -28,6 +31,7 @@ export const STATUS_COLORS: Record<LotStatus, string> = {
   VENDIDO:           'bg-red-100 text-red-800 border-red-300',
   FIDEICOMISO:       'bg-purple-100 text-purple-800 border-purple-300',
   NO_COMERCIALIZABLE: 'bg-gray-100 text-gray-500 border-gray-300',
+  CONSULTAR:         'bg-blue-100 text-blue-800 border-blue-300',
 }
 
 // Paleta para el PDF imprimible (scripts/plano-pdf/). Los hex son los mismos que
@@ -49,4 +53,5 @@ export const STATUS_PRINT: Record<LotStatus, {
   VENDIDO:           { fill: '#fecaca', stroke: '#dc2626', hatch: 'cross',   abbr: 'VEND.' },
   FIDEICOMISO:       { fill: '#e9d5ff', stroke: '#9333ea', hatch: 'diag135', abbr: 'AC. PRIV.' },
   NO_COMERCIALIZABLE:{ fill: '#e5e7eb', stroke: '#9ca3af', hatch: 'vert90',  abbr: 'N/C' },
+  CONSULTAR:         { fill: '#bfdbfe', stroke: '#2563eb', hatch: 'vert90',  abbr: 'CONS.' },
 }

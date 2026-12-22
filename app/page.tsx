@@ -9,7 +9,7 @@ import CierreV4 from '@/components/v4/CierreV4'
 import SiteFooter from '@/components/SiteFooter'
 import WhatsAppButton from '@/components/WhatsAppButton'
 import PiluChat from '@/components/pilu/PiluChat'
-import { getLotes } from '@/lib/lots'
+import { getLotesConFrescura } from '@/lib/lots'
 import { SANTA_CATALINA } from '@/lib/proyectos'
 import { listingJsonLd, faqJsonLd } from '@/lib/structured-data'
 
@@ -30,11 +30,11 @@ export const metadata: Metadata = {
 
 // V4 (antes en /v4, ver git log) pasó a ser la versión oficial y única de cara
 // al público — /v4 ahora redirige acá (ver next.config.ts). Disponibilidad de
-// lotes: siempre en vivo, sin caché de página ni de datos.
+// lotes: sin caché de página; la lectura de la planilla se comparte por un minuto (lib/sheets.ts).
 export const dynamic = 'force-dynamic'
 
 export default async function Home() {
-  const lots = await getLotes(SANTA_CATALINA)
+  const { lots, enVivo } = await getLotesConFrescura(SANTA_CATALINA)
 
   return (
     <>
@@ -50,7 +50,7 @@ export default async function Home() {
       />
       <Navbar />
       <main>
-        <HeroV4 lots={lots} />
+        <HeroV4 lots={lots} enVivo={enVivo} />
         {/* Antes: <TimelineStage lots={lots} /> (scroll de 7 pantallas). Prueba: video corto. */}
         <VideoQueEs />
         <PageSections lots={lots} />

@@ -10,10 +10,10 @@ import { countByStatus, type Lot } from '@/lib/lots'
 import { useProyecto } from '@/lib/proyectos/contexto'
 
 const FILL: Record<LotStatus, string> = {
-  DISPONIBLE: '#bbf7d0', RESERVADO: '#fef08a', VENDIDO: '#fecaca', FIDEICOMISO: '#e9d5ff', NO_COMERCIALIZABLE: '#e5e7eb',
+  DISPONIBLE: '#bbf7d0', RESERVADO: '#fef08a', VENDIDO: '#fecaca', FIDEICOMISO: '#e9d5ff', NO_COMERCIALIZABLE: '#e5e7eb', CONSULTAR: '#bfdbfe',
 }
 const STROKE: Record<LotStatus, string> = {
-  DISPONIBLE: '#16a34a', RESERVADO: '#ca8a04', VENDIDO: '#dc2626', FIDEICOMISO: '#9333ea', NO_COMERCIALIZABLE: '#9ca3af',
+  DISPONIBLE: '#16a34a', RESERVADO: '#ca8a04', VENDIDO: '#dc2626', FIDEICOMISO: '#9333ea', NO_COMERCIALIZABLE: '#9ca3af', CONSULTAR: '#2563eb',
 }
 
 export default function PlanoLoteo({ lots }: { lots: Lot[] }) {

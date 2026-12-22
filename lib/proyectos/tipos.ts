@@ -87,6 +87,6 @@ export type Proyecto = {
   /** Precio de lista USD por medida ('12x30'). */
   precioPorMedida: Record<string, number>
 
-  /** Respaldo si la planilla no responde: estado de cada lote al último relevamiento. */
+  /** Lotes del loteo con el estado del último relevamiento. El sitio usa la lista, no esos estados. */
   lotesRespaldo: Lot[]
 }

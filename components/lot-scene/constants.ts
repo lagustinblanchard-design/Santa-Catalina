@@ -11,6 +11,7 @@ export const STATUS_RGB: Record<LotStatus, [number, number, number]> = {
   VENDIDO: [220, 38, 38],
   FIDEICOMISO: [147, 51, 234],
   NO_COMERCIALIZABLE: [156, 163, 175],
+  CONSULTAR: [37, 99, 235],
 }
 export const STATUS_HEX: Record<LotStatus, string> = {
   DISPONIBLE: '#16a34a',
@@ -18,6 +19,7 @@ export const STATUS_HEX: Record<LotStatus, string> = {
   VENDIDO: '#dc2626',
   FIDEICOMISO: '#9333ea',
   NO_COMERCIALIZABLE: '#9ca3af',
+  CONSULTAR: '#2563eb',
 }
 export const STATUS_ELEV: Record<LotStatus, number> = {
   DISPONIBLE: 4,
@@ -25,6 +27,7 @@ export const STATUS_ELEV: Record<LotStatus, number> = {
   VENDIDO: 2,
   FIDEICOMISO: 2,
   NO_COMERCIALIZABLE: 1.5,
+  CONSULTAR: 2,
 }
 
 // ---------- Terreno fotorrealista (malla de dron, vía Cesium ion) ----------

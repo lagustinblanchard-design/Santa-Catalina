@@ -27,22 +27,31 @@ export function construirLotes(
   })
 }
 
+// Un lote sin dato de la planilla o del CRM se muestra como "Consultar", nunca con el estado del
+// respaldo: ese archivo es de septiembre y ofrecía lotes que ya podían estar vendidos.
 export function applyStatuses(proyecto: Proyecto, overrides: Record<string, LotStatus>): Lot[] {
   return proyecto.lotesRespaldo.map(lot => {
-    const status = overrides[lot.id] ?? lot.status
+    const status = overrides[lot.id] ?? (lot.status === 'NO_COMERCIALIZABLE' ? lot.status : 'CONSULTAR')
     const price = status === 'DISPONIBLE' ? proyecto.precioPorMedida[lot.dims.replace('×', 'x')] : undefined
     return { ...lot, status, price }
   })
 }
 
-/** Lotes del proyecto con la disponibilidad en vivo (planilla o CRM; respaldo si no responde). */
-export async function getLotes(proyecto: Proyecto): Promise<Lot[]> {
+/** Lotes del proyecto con su disponibilidad. `enVivo`: todos los datos son frescos (ver lib/sheets.ts). */
+export async function getLotesConFrescura(proyecto: Proyecto): Promise<{ lots: Lot[]; enVivo: boolean }> {
   const d = proyecto.disponibilidad
   try {
-    return applyStatuses(proyecto, d.fuente === 'crm' ? await fetchLotStatusesCrm(d.slug) : await fetchLotStatuses(proyecto))
+    const { estados, enVivo } = d.fuente === 'crm'
+      ? { estados: await fetchLotStatusesCrm(d.slug), enVivo: true }
+      : await fetchLotStatuses(proyecto)
+    return { lots: applyStatuses(proyecto, estados), enVivo }
   } catch {
-    return proyecto.lotesRespaldo // fuente no disponible — usa el último relevamiento
+    return { lots: applyStatuses(proyecto, {}), enVivo: false } // fuente no disponible
   }
+}
+
+export async function getLotes(proyecto: Proyecto): Promise<Lot[]> {
+  return (await getLotesConFrescura(proyecto)).lots
 }
 
 export function countByStatus(lots: Lot[]) {
@@ -55,12 +64,13 @@ export function countByStatus(lots: Lot[]) {
 // Lotes DISPONIBLES por medida, en vivo desde la planilla DISPONIBILIDAD DE LOTES. La tabla de
 // 36 cuotas y la calculadora muestran esto en vez de un texto fijo: antes decía "12×26: 1 lote
 // disponible" escrito a mano cuando ya no quedaba ninguno.
-export function availableBySize(lots: Lot[]): Partial<Record<LotSize, number>> {
-  const out: Partial<Record<LotSize, number>> = {}
+// null = no quedó ninguno confirmado pero hay lotes de esa medida sin dato: no se puede decir "Sin unidades".
+export function availableBySize(lots: Lot[]): Partial<Record<LotSize, number | null>> {
+  const out: Partial<Record<LotSize, number | null>> = {}
   for (const l of lots) {
-    if (l.status !== 'DISPONIBLE') continue
     const k = l.dims.replace('×', 'x') as LotSize
-    out[k] = (out[k] ?? 0) + 1
+    if (l.status === 'DISPONIBLE') out[k] = (out[k] ?? 0) + 1
+    else if (l.status === 'CONSULTAR') out[k] ??= null
   }
   return out
 }

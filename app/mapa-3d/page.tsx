@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/mapa-3d' },
 }
 
-// Disponibilidad de lotes: siempre en vivo, sin caché de página ni de datos.
+// Sin caché de página; la lectura de la planilla se comparte por un minuto (lib/sheets.ts).
 export const dynamic = 'force-dynamic'
 
 export default async function Mapa3DPreview() {

@@ -2,10 +2,10 @@
  * Chequeo diario de salud del Sheet de disponibilidad (Vercel Cron, ver vercel.json).
  *
  * fetchLotStatuses() (lib/sheets.ts), el que usa la página en cada carga, ya resuelve
- * cualquier falla en silencio — si una manzana no parsea bien, esa manzana cae al
- * respaldo del proyecto y nadie se entera. Esta ruta corre el mismo
- * fetch por separado una vez al día sólo para levantar la mano si algo está roto:
- * si el total no da los lotes esperados del proyecto o alguna manzana quedó en 0, manda un mail (vía
+ * cualquier falla en silencio — si una manzana no parsea bien, usa la última lectura buena o
+ * muestra esos lotes como "Consultar", y nadie se entera. Esta ruta lee la planilla
+ * por separado una vez al día sólo para levantar la mano si algo está roto:
+ * si falta, sobra o se repite un lote, o alguna manzana quedó en 0, manda un mail (vía
  * lib/alert-email.ts). Si todo está bien, no manda nada — no hace falta un mail
  * diario de "todo ok".
  *
@@ -58,15 +58,18 @@ async function checkProyecto(p: Proyecto) {
     <ul>
       <li><strong>Total de lotes encontrados:</strong> ${report.totalLots} (esperado: ${report.expectedTotal})</li>
       <li><strong>Manzanas sin datos:</strong> ${report.emptyBlocks.length ? report.emptyBlocks.join(', ') : 'ninguna'}</li>
+      <li><strong>Lotes que faltan en su hoja (o con el estado vacío):</strong> ${report.faltantes.join(', ') || 'ninguno'}</li>
+      <li><strong>Lotes repetidos en su hoja:</strong> ${report.repetidos.join(', ') || 'ninguno'}</li>
+      <li><strong>Lotes que no existen en el plano:</strong> ${report.sobrantes.join(', ') || 'ninguno'}</li>
       <li><strong>Estados que el sitio no reconoce:</strong> ${
         report.unrecognized.length
           ? report.unrecognized.map((u) => `${u.id} = "${u.value}"`).join(', ') +
-            ' — el sitio los muestra como VENDIDO. Corregir el texto en el Excel o avisar para que el sitio lo reconozca.'
+            ' — el sitio no los ofrece (los muestra como Vendido o Consultar). Corregir el texto en el Excel o avisar para que el sitio lo reconozca.'
           : 'ninguno'
       }</li>
     </ul>
-    <p>Mientras esto no se resuelva, esas manzanas se muestran en el sitio con el dato
-    de respaldo (que puede estar desactualizado), no con el Excel real. Revisar el
+    <p>Mientras esto no se resuelva, el sitio usa la última lectura buena de esas manzanas (hasta
+    un día) y después muestra los lotes sin dato como "Consultar", sin precio. Revisar el
     Google Sheet de disponibilidad — es posible que alguien haya cambiado el nombre de
     una hoja, reordenado columnas, o que el Sheet no esté publicado a la web.</p>
     <p style="color:#888;font-size:12px">Chequeado: ${report.checkedAt}</p>
