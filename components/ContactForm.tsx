@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { SITE } from '@/lib/data'
+import { PRECIOS_AL, SITE } from '@/lib/data'
 import AnimateIn from './AnimateIn'
 import { trackMeta } from './MetaPixel'
 import { getStoredRef } from '@/lib/agents'
@@ -187,7 +187,7 @@ export default function ContactForm() {
                 </div>
                 <div>
                   <p className="font-medium" style={{ color: '#2E2A26' }}>Etapa: {SITE.stage}</p>
-                  <p>Precios actualizados mayo 2026</p>
+                  <p>Precios actualizados al {PRECIOS_AL}</p>
                 </div>
               </div>
             </div>

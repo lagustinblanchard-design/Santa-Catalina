@@ -21,7 +21,7 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'motion/react'
 import type { MapViewState } from '@deck.gl/core'
 import { type Lot } from '@/lib/lots'
-import { STATUS_LABELS, SITE, PROJECT_PHASES, SURROUNDINGS, type LotStatus } from '@/lib/data'
+import { PRECIO_DESDE_USD, STATUS_LABELS, SITE, PROJECT_PHASES, SURROUNDINGS, type LotStatus } from '@/lib/data'
 import { EASE_OUT, DURATION } from '@/lib/motion'
 import LotScene, { type LotSceneHandle, type LotFeature } from '@/components/lot-scene/LotScene'
 import { STATUS_HEX, HAS_TERRAIN_MESH } from '@/components/lot-scene/constants'
@@ -327,7 +327,7 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
       },
       {
         view: { ...base, longitude: dispCenter[0], latitude: dispCenter[1], zoom: 17.9, pitch: 50, bearing: 8 },
-        title: `${counts.DISPONIBLE} lotes disponibles`, sub: 'Desde USD 16.450 · financiación en cuotas',
+        title: `${counts.DISPONIBLE} lotes disponibles`, sub: `Desde USD ${PRECIO_DESDE_USD.toLocaleString('es-AR')} · financiación en cuotas`,
         spotlight: 'DISPONIBLE' as LotStatus, duration: 4800,
       },
       {

@@ -96,8 +96,11 @@ export const DEED_INFO: {
 
 export type LotSize = '12x26' | '12x28' | '12x30' | '15x30' | '15.55x30'
 
-// Precios vigentes al 31/07/2026 (lista de precios PAYÉ). Las dos tipologías
-// "Mixto" son lotes distintos (450 m² y 466,5 m²), no una sola con dos nombres.
+// Fecha de la lista de precios PAYÉ cargada acá abajo. Es la que ve el visitante: al tocar
+// PRICES o las cuotas, actualizarla también.
+export const PRECIOS_AL = '31/07/2026'
+
+// Las dos tipologías "Mixto" son lotes distintos (450 m² y 466,5 m²), no una sola con dos nombres.
 export const LOT_TYPES: Record<LotSize, { label: string; dims: string; sqm: number; use: string }> = {
   '12x26':    { label: 'Residencial chico',   dims: '12 × 26 m',    sqm: 312,   use: 'Vivienda/ Comercio minorista' },
   '12x28':    { label: 'Residencial mediano', dims: '12 × 28 m',    sqm: 336,   use: 'Vivienda/ Comercio minorista' },
@@ -114,6 +117,9 @@ export const PRICES: Record<LotSize, { cashUSD: number; discount: number }> = {
   '15x30':    { cashUSD: 24750, discount: 0.05 },
   '15.55x30': { cashUSD: 25650, discount: 0.05 },
 }
+
+/** El lote más barato a precio de LISTA (sin el descuento por contado), para los "Desde USD …". */
+export const PRECIO_DESDE_USD = Math.min(...Object.values(PRICES).map((p) => p.cashUSD))
 
 // Opción 1 — 12 cuotas, 30% de entrega. Sólo residencial (Mixto no tiene esta opción).
 //
