@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { PROYECTOS } from '@/lib/proyectos'
 import { DESTINO, EMPRESA, NAV, type Conteo } from '@/lib/empresa'
+import NombreProyecto from './NombreProyecto'
 import VISTA from './vista-inicio.json'
 // Rutas en auto desde cada loteo (OSRM, sin tránsito) a lugares de referencia, ya proyectadas
 // a cada vista. Se regenera con scripts/inicio/cercanias.ts si cambia el encuadre o los lugares.
@@ -206,7 +207,7 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
                   style={{ left: `${(p.marca[0] / v.ancho) * 100}%`, top: `calc(${(p.marca[1] / v.alto) * 100}% + 11px)`, fontFamily: HELVETICA }}
                 >
                   <span className="whitespace-nowrap rounded px-2.5 py-1.5 text-[15px] font-bold leading-none text-white" style={{ background: 'rgba(12,12,12,0.82)' }}>
-                    {proyecto?.nombre}
+                    {proyecto && <NombreProyecto proyecto={proyecto} />}
                   </span>
                   <span
                     className="block rounded-full border-[3px] border-white bg-[#ff1200] shadow-[0_2px_8px_rgba(0,0,0,0.5)] transition-transform"
@@ -328,17 +329,18 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
                 onClick={() => abrir(p.slug)}
                 onMouseEnter={() => setHover(p.slug)}
                 onMouseLeave={() => setHover(null)}
-                className={`flex flex-1 items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-white transition-colors lg:row-span-2 lg:row-start-1 ${i === 0 ? 'lg:col-start-1' : 'lg:col-start-3'}`}
+                className={`flex flex-1 flex-col justify-center rounded-xl px-4 py-3 text-left text-white transition-colors lg:row-span-2 lg:row-start-1 ${i === 0 ? 'lg:col-start-1' : 'lg:col-start-3'}`}
                 style={{
                   background: hover === p.slug ? 'rgba(255,18,0,0.85)' : 'rgba(12,12,12,0.6)',
                   border: '1px solid rgba(255,255,255,0.16)',
                   backdropFilter: 'blur(14px)',
                 }}
               >
-                <span>
-                  <span className="block text-base font-bold">{p.nombre}</span>
+                <span className="block text-base font-bold"><NombreProyecto proyecto={p} /></span>
+                {/* El estado va en el renglón de abajo: así el nombre completo entra en una línea. */}
+                <span className="mt-0.5 flex items-end justify-between gap-3">
                   {conteos[p.slug] ? (
-                    <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-white/80">
+                    <span className="flex flex-wrap gap-x-3 text-xs text-white/80">
                       {ESTADOS.map((e) => (
                         <span key={e.k} className="flex items-center gap-1">
                           <i className="inline-block h-2 w-2 rounded-full" style={{ background: e.color }} />
@@ -349,9 +351,9 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
                   ) : (
                     <span className="block text-xs text-white/75">{p.disponibilidad.totalLotes} lotes · {p.ciudad}</span>
                   )}
-                </span>
-                <span className="whitespace-nowrap text-[0.65rem] font-bold uppercase tracking-[0.12em]">
-                  {DESTINO[p.slug]?.estado} →
+                  <span className="whitespace-nowrap text-[0.65rem] font-bold uppercase tracking-[0.12em]">
+                    {DESTINO[p.slug]?.estado} →
+                  </span>
                 </span>
               </button>
             ))}

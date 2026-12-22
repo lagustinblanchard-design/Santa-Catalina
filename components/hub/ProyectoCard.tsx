@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import type { Proyecto } from '@/lib/proyectos/tipos'
 import { DESTINO, type Conteo } from '@/lib/empresa'
+import NombreProyecto from './NombreProyecto'
 import VISTA from './vista-inicio.json'
 
 const V = VISTA.escritorio
@@ -32,7 +33,7 @@ export default function ProyectoCard({ proyecto, conteo, detalle }: { proyecto: 
         </span>
       </div>
       <div className="p-5">
-        <h3 className="text-xl font-bold text-paye-graphite">{proyecto.nombre}</h3>
+        <h3 className="text-xl font-bold text-paye-graphite"><NombreProyecto proyecto={proyecto} /></h3>
         <p className="mt-0.5 text-sm text-paye-gray-mid">{proyecto.ciudad} · {proyecto.disponibilidad.totalLotes} lotes</p>
         {conteo && (
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-paye-gray-mid">
