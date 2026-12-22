@@ -5,9 +5,10 @@
  * si no lo tenía, no pasaba nada y el formulario igual mostraba "enviado".
  * Esta ruta confirma la entrega real antes de mostrar éxito.
  *
- * Además carga la consulta como lead en el CRM (lib/crm-lead.ts), en paralelo con el mail: así el
- * interesado queda en el reparto de leads aunque nadie lea el mail. Alcanza con que llegue por
- * una de las dos vías para mostrar "enviado".
+ * Además carga la consulta como lead en el CRM (lib/crm-lead.ts): así el interesado queda en el
+ * reparto de leads aunque nadie lea el mail. Alcanza con que llegue por una de las dos vías para
+ * mostrar "enviado". Va primero el CRM para que el mail pueda avisar si la carga falló; si el que
+ * falla es el mail, queda como error en los logs de Vercel.
  */
 import { sendAlertEmail } from '@/lib/alert-email'
 import { enviarLeadCrm } from '@/lib/crm-lead'
@@ -91,25 +92,31 @@ export async function POST(request: Request) {
   `.trim()
 
   const subject = `Consulta ${SITE.name} — ${interest || name}${agent ? ` [Ref: ${String(body.ref).toUpperCase()}]` : ''}`
+  // Ninguna de las dos vías lanza, y las dos tienen tiempo máximo.
+  const crm = await enviarLeadCrm({
+    nombre: name,
+    telefono: phone,
+    interes: interest,
+    mensaje: message,
+    ref: agent ? String(body.ref) : null,
+    utm: cleanUtm(body.utm),
+    page: typeof body.page === 'string' ? body.page.slice(0, 200) : null,
+  })
   // La oficina recibe siempre todas las consultas; el agente del link, una copia aparte.
-  // El mail y la carga en el CRM van en paralelo (ninguna espera a la otra).
-  const [result, crm] = await Promise.all([
-    sendAlertEmail(subject, html, SITE.CONTACT_EMAIL),
-    enviarLeadCrm({
-      nombre: name,
-      telefono: phone,
-      interes: interest,
-      mensaje: message,
-      ref: agent ? String(body.ref) : null,
-      utm: cleanUtm(body.utm),
-      page: typeof body.page === 'string' ? body.page.slice(0, 200) : null,
-    }),
-  ])
-  if (!crm.saved) console.error(`[contact] consulta no cargada en el CRM: ${crm.reason}`)
+  const result = crm.saved
+    ? await sendAlertEmail(subject, html, SITE.CONTACT_EMAIL)
+    : await sendAlertEmail(
+        `[NO ENTRÓ AL CRM] ${subject}`,
+        `<p style="color:#AA1120"><strong>Esta consulta no entró al CRM. Buscala por teléfono y, si no está, cargala a mano.</strong><br>
+        <small>Motivo: ${escapeHtml(crm.reason ?? 'desconocido')}</small></p>
+        ${html}`,
+        SITE.CONTACT_EMAIL
+      )
 
+  // El detalle técnico queda en los logs de Vercel, no en el navegador.
+  if (!crm.saved) console.error(`[contact] la consulta NO entró al CRM (mail a la oficina: ${result.sent ? 'sí' : 'no'}): ${crm.reason}`)
   if (!result.sent) {
-    // El detalle técnico de Resend queda en los logs de Vercel, no en el navegador.
-    console.error(`[contact] consulta no enviada: ${result.reason}`)
+    console.error(`[contact] el mail a la oficina NO salió (CRM: ${crm.saved ? 'sí' : 'no'}): ${result.reason}`)
     // Si el CRM la guardó, el interesado no se pierde: se muestra "enviado" igual.
     if (!crm.saved) return Response.json({ ok: false, error: 'No se pudo enviar la consulta' }, { status: 502 })
     return Response.json({ ok: true })

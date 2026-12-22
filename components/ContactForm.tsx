@@ -7,7 +7,7 @@ import { trackMeta } from './MetaPixel'
 import { getStoredRef } from '@/lib/agents'
 import { getUtm } from '@/lib/pilu'
 import ContactGuardFields, { useContactGuard } from './ContactGuardFields'
-import { LIMITS } from '@/lib/contact-limits'
+import { LIMITS, TELEFONO_MSG, telefonoValido } from '@/lib/contact-limits'
 
 type Field = 'name' | 'phone' | 'interest' | 'message'
 
@@ -41,6 +41,10 @@ export default function ContactForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!telefonoValido(form.phone.trim())) {
+      setError(TELEFONO_MSG)
+      return
+    }
     setSending(true)
     setError(null)
     try {
@@ -51,7 +55,8 @@ export default function ContactForm() {
         body: JSON.stringify({ ...form, ref: getStoredRef(), utm: getUtm(), page: window.location.pathname, ...guard.payload() }),
       })
       const data = await res.json().catch(() => null)
-      if (res.status === 429 && data?.error) {
+      // 4xx: el visitante puede corregirlo (o esperar), así que se le dice qué pasó.
+      if (res.status >= 400 && res.status < 500 && data?.error) {
         setError(data.error)
         return
       }
@@ -110,7 +115,7 @@ export default function ContactForm() {
             <ContactGuardFields guard={guard} />
             {[
               { name: 'name',  label: 'Nombre completo *',     type: 'text', placeholder: 'Juan Pérez',         required: true },
-              { name: 'phone', label: 'Teléfono / WhatsApp *', type: 'tel',  placeholder: '+54 9 379 4 000000', required: true, pattern: '[\\+\\d\\s\\(\\)\\-]{7,20}' },
+              { name: 'phone', label: 'Teléfono / WhatsApp *', type: 'tel',  placeholder: '+54 9 379 4 000000', required: true },
             ].map(f => (
               <div key={f.name}>
                 <label className="mb-2 block text-sm font-bold" style={{ color: '#2E2A26' }}>{f.label}</label>
@@ -118,7 +123,6 @@ export default function ContactForm() {
                   type={f.type} name={f.name} required={f.required}
                   value={form[f.name as Field]} onChange={handleChange}
                   placeholder={f.placeholder}
-                  pattern={'pattern' in f ? f.pattern : undefined}
                   maxLength={LIMITS[f.name as 'name' | 'phone']}
                   style={inputStyle}
                   onFocus={e => (e.currentTarget.style.borderColor = '#AA1120')}

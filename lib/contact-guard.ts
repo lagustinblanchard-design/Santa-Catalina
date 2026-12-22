@@ -9,7 +9,7 @@
  *    algo, se responde "ok" sin mandar nada (el bot no se entera de que lo frenamos).
  * 2. Tiempo mínimo: el formulario manda cuántos ms pasaron desde que se mostró. Menos
  *    de 2 s es un bot. Si no viene (un formulario viejo), no se exige.
- * 3. Largos máximos y teléfono con forma de teléfono.
+ * 3. Largos máximos y teléfono de 8 a 15 dígitos (lib/contact-limits.ts).
  * 4. Límite por IP: 5 envíos cada 10 minutos. Es en memoria de cada instancia de
  *    Vercel, así que es un freno "de buena fe", no exacto; alcanza contra un bot simple.
  * 5. Captcha invisible de Cloudflare Turnstile, dormido hasta que existan
@@ -17,15 +17,13 @@
  *    sin las env vars no cambia nada).
  */
 
-import { LIMITS } from './contact-limits'
+import { LIMITS, TELEFONO_MSG, telefonoValido } from './contact-limits'
 export { LIMITS }
 
 // 16 KB alcanzan de sobra para 4 campos con sus largos máximos.
 export const MAX_BODY_BYTES = 16 * 1024
 
 export const MIN_FILL_MS = 2000
-
-const PHONE_RE = /^[+\d\s()\-.]{7,30}$/
 
 const RATE_WINDOW_MS = 10 * 60 * 1000
 const RATE_MAX = 5
@@ -79,7 +77,7 @@ export function checkFields(f: GuardInput): 'bot' | string | null {
   ) {
     return 'Algún campo es demasiado largo'
   }
-  if (!PHONE_RE.test(f.phone)) return 'Revisá el teléfono'
+  if (!telefonoValido(f.phone)) return TELEFONO_MSG
   return null
 }
 

@@ -89,5 +89,12 @@ export async function GET(request: Request) {
 
   const results = await Promise.all(PROYECTOS.map(checkProyecto))
   const ok = results.every((r) => r.ok)
-  return Response.json({ ok, proyectos: results }, { status: results.some((r) => 'error' in r) ? 500 : 200 })
+  // Hay un problema y el mail no salió: es la única alarma, así que queda como error en los logs
+  // y la corrida figura fallida (500) en Vercel.
+  const sinAviso = results.filter((r) => 'alert' in r && !r.alert.sent)
+  for (const r of sinAviso) {
+    if ('alert' in r) console.error(`[cron] ${r.proyecto}: hay un problema de disponibilidad y el mail de alerta NO salió: ${r.alert.reason}`)
+  }
+  const falla = sinAviso.length > 0 || results.some((r) => 'error' in r)
+  return Response.json({ ok, proyectos: results }, { status: falla ? 500 : 200 })
 }
