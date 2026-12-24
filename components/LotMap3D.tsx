@@ -114,7 +114,11 @@ const START_VIEW_STATE = {
   bearing: 40,
 }
 
-const IDLE_MS = 3200 // sin interacción → retoma la rotación automática
+// Sin interacción → retoma la rotación automática. Era 3200: en el celular, a los 3 s de
+// soltar (o con el dedo quieto en medio de un pellizco) la cámara volvía a girar sola y le
+// peleaba el gesto a la persona; con 12 s alcanza para leer una ficha o pensar el próximo
+// movimiento sin que el mapa se mueva solo.
+const IDLE_MS = 12000
 
 type Waypoint = {
   view: MapViewState
@@ -167,6 +171,10 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
   // Estado de la cámara cinemática vive en refs (no re-render) para que el loop de
   // rAF pueda leerlo cada frame sin reiniciarse cuando cambian filter/selected/mode.
   const lastInteractionRef = useRef(Date.now())
+  // true mientras hay un gesto en curso (dedo/mouse apoyado) o su inercia todavía corre:
+  // la rotación automática no toca la cámara en ese lapso, porque cada setViewState de
+  // afuera le cambia el punto de anclaje al controlador y el zoom/arrastre pega saltos.
+  const interactingRef = useRef(false)
   const selectedRef = useRef<LotFeature | null>(null)
   const modeRef = useRef(mode)
   useEffect(() => {
@@ -190,6 +198,25 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
   }, [])
 
   useEffect(() => setMounted(true), [])
+
+  // iPhone/iPad: si un dedo del pellizco cae sobre un botón, la barra o la ficha (no sobre el
+  // canvas), Safari hace zoom de TODA la página en vez del mapa; después la página queda
+  // agrandada y el mapa se siente trabado hasta que uno la achica. Pasaba "a veces" porque
+  // depende de dónde apoyás los dedos. Safari no respeta user-scalable=no, pero sí cancelar
+  // sus eventos gesture*: así el pellizco de página no existe en /mapa-3d y el zoom es sólo
+  // el del mapa (deck.gl usa touch/pointer, no estos eventos).
+  useEffect(() => {
+    const block = (e: Event) => e.preventDefault()
+    const opts = { passive: false } as AddEventListenerOptions
+    document.addEventListener('gesturestart', block, opts)
+    document.addEventListener('gesturechange', block, opts)
+    document.addEventListener('gestureend', block, opts)
+    return () => {
+      document.removeEventListener('gesturestart', block, opts)
+      document.removeEventListener('gesturechange', block, opts)
+      document.removeEventListener('gestureend', block, opts)
+    }
+  }, [])
 
   // Disparador del reel de 10s (?reel=1) para el script de captura con Playwright — salta
   // la portada y arranca directo. Usa window.location.search en vez de useSearchParams
@@ -366,7 +393,12 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
       lastT = t
       const m = modeRef.current
       const idle = Date.now() - lastInteractionRef.current > IDLE_MS
-      const rotate = !reducedMotionRef.current && (m === 'portada' || (m === 'free' && idle && !selectedRef.current))
+      // Por si el último evento del gesto no llegó (soltar sin mover): no queda trabado.
+      if (idle) interactingRef.current = false
+      const rotate =
+        !reducedMotionRef.current &&
+        !interactingRef.current &&
+        (m === 'portada' || (m === 'free' && idle && !selectedRef.current))
       if (rotate) {
         const speed = m === 'portada' ? 1.1 : ROTATE_DEG_PER_SEC
         const current = sceneRef.current?.getViewState()
@@ -410,7 +442,9 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    // touch-action none en todo el recorrido: el doble toque o el pellizco sobre los
+    // controles no tienen que agrandar la página (sólo la fila de filtros se desliza de costado).
+    <div className="relative h-full w-full overflow-hidden" style={{ touchAction: 'none' }}>
       <LotScene
         ref={sceneRef}
         lots={lots}
@@ -424,8 +458,12 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
           setSelected(f)
         }}
         onViewStateChange={({ interactionState }) => {
-          const { isDragging, isPanning, isRotating, isZooming } = interactionState
-          if (isDragging || isPanning || isRotating || isZooming) {
+          const { isDragging, isPanning, isRotating, isZooming, inTransition } = interactionState
+          const userGesture = Boolean(isDragging || isPanning || isRotating || isZooming)
+          // inTransition sólo cuenta si viene de un gesto (inercia); los vuelos del tour
+          // también son transiciones y ésos no tienen que frenar nada.
+          interactingRef.current = userGesture || (interactingRef.current && Boolean(inTransition))
+          if (userGesture || interactingRef.current) {
             lastInteractionRef.current = Date.now()
             // Si el usuario toma el control durante el tour, lo cortamos a modo libre.
             if (modeRef.current === 'tour') {
@@ -497,7 +535,7 @@ export default function LotMap3D({ lots }: { lots: Lot[] }) {
               arriba vuelve a envolver como siempre. El degradado de la derecha insinúa que
               hay más chips para deslizar (un overflow sin barra visible, si no, es invisible). */}
           <div className="relative">
-            <div className="no-scrollbar pointer-events-auto flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
+            <div className="no-scrollbar pointer-events-auto flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible" style={{ touchAction: 'pan-x' }}>
               <button onClick={() => setFilter('ALL')} style={{ ...chipStyle(filter === 'ALL'), flexShrink: 0 }}>
                 Todos <span style={{ opacity: 0.7 }} className="tabular-nums">{lots.length}</span>
               </button>

@@ -5,6 +5,9 @@ import { SITE } from '@/lib/data'
 import AnimateIn from './AnimateIn'
 import { trackMeta } from './MetaPixel'
 import { getStoredRef } from '@/lib/agents'
+import { getUtm } from '@/lib/pilu'
+import ContactGuardFields, { useContactGuard } from './ContactGuardFields'
+import { LIMITS } from '@/lib/contact-limits'
 
 type Field = 'name' | 'phone' | 'interest' | 'message'
 
@@ -30,6 +33,7 @@ export default function ContactForm() {
   const [sent, setSent]  = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const guard = useContactGuard()
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     setForm({ ...form, [e.target.name as Field]: e.target.value })
@@ -43,9 +47,14 @@ export default function ContactForm() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, ref: getStoredRef() }),
+        // utm y página: el CRM los guarda en el lead para saber de qué campaña vino.
+        body: JSON.stringify({ ...form, ref: getStoredRef(), utm: getUtm(), page: window.location.pathname, ...guard.payload() }),
       })
       const data = await res.json().catch(() => null)
+      if (res.status === 429 && data?.error) {
+        setError(data.error)
+        return
+      }
       if (!res.ok || !data?.ok) throw new Error('No se pudo enviar')
       trackMeta('Lead', { content_name: form.interest || 'Contacto web' })
       setSent(true)
@@ -53,6 +62,7 @@ export default function ContactForm() {
       setError('No se pudo enviar la consulta. Probá de nuevo o escribinos directamente por WhatsApp.')
     } finally {
       setSending(false)
+      guard.reset()
     }
   }
 
@@ -96,7 +106,8 @@ export default function ContactForm() {
 
         <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2 lg:gap-12">
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="relative space-y-5">
+            <ContactGuardFields guard={guard} />
             {[
               { name: 'name',  label: 'Nombre completo *',     type: 'text', placeholder: 'Juan Pérez',         required: true },
               { name: 'phone', label: 'Teléfono / WhatsApp *', type: 'tel',  placeholder: '+54 9 379 4 000000', required: true, pattern: '[\\+\\d\\s\\(\\)\\-]{7,20}' },
@@ -108,6 +119,7 @@ export default function ContactForm() {
                   value={form[f.name as Field]} onChange={handleChange}
                   placeholder={f.placeholder}
                   pattern={'pattern' in f ? f.pattern : undefined}
+                  maxLength={LIMITS[f.name as 'name' | 'phone']}
                   style={inputStyle}
                   onFocus={e => (e.currentTarget.style.borderColor = '#AA1120')}
                   onBlur={e  => (e.currentTarget.style.borderColor = '#D8D2C7')}
@@ -135,6 +147,7 @@ export default function ContactForm() {
               <label className="mb-2 block text-sm font-bold" style={{ color: '#2E2A26' }}>Mensaje (opcional)</label>
               <textarea
                 name="message" value={form.message} onChange={handleChange} rows={4}
+                maxLength={LIMITS.message}
                 placeholder="¿Tenés alguna pregunta sobre el proyecto?"
                 style={{ ...inputStyle, resize: 'none' }}
                 onFocus={e => (e.currentTarget.style.borderColor = '#AA1120')}

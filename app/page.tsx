@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { SITE } from '@/lib/data'
 import Navbar from '@/components/Navbar'
 import HeroV4 from '@/components/v4/HeroV4'
-import TimelineStage from '@/components/v4/TimelineStage'
+import VideoQueEs from '@/components/VideoQueEs'
 import PageSections from '@/components/PageSections'
 import RendersV4 from '@/components/v4/RendersV4'
 import CierreV4 from '@/components/v4/CierreV4'
@@ -51,7 +51,8 @@ export default async function Home() {
       <Navbar />
       <main>
         <HeroV4 lots={lots} />
-        <TimelineStage lots={lots} />
+        {/* Antes: <TimelineStage lots={lots} /> (scroll de 7 pantallas). Prueba: video corto. */}
+        <VideoQueEs />
         <PageSections lots={lots} />
         <RendersV4 />
         <CierreV4 />

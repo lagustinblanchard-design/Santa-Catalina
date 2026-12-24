@@ -14,6 +14,10 @@ export const SITE = {
   // cuentan como manzana (confirmado por el owner).
   totalBlocks: 16,
   WA_NUMBER: '+5493794778546',
+  // WhatsApp de Pilu (número propio, conectado al CRM). Los botones de WhatsApp del sitio
+  // muestran WA_NUMBER, pero al hacer clic sin ?ref= de un agente el visitante va a este
+  // número (components/AgentRef.tsx), así entra al embudo de leads. Vacío = queda la oficina.
+  WA_NUMBER_PILU: '+5493794619726',
   WA_MESSAGE: 'Hola, me interesa información sobre Santa Catalina.',
   CONTACT_EMAIL: 'paye@remax.com.ar',
 }
