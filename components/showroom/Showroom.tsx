@@ -69,7 +69,7 @@ export default function Showroom({ slug, nombre, lots, noche = true, manzanas }:
         </span>
       </div>
 
-      <div className="relative aspect-[4/5] overflow-hidden bg-black sm:aspect-[16/9] [:fullscreen_&]:aspect-auto [:fullscreen_&]:h-[calc(100dvh-41px)]" style={{ containerType: 'size' }}>
+      <div className="relative aspect-[4/5] overflow-hidden bg-black sm:aspect-[16/9] [:fullscreen_&]:aspect-auto [:fullscreen_&]:h-[calc(100dvh-70px)]" style={{ containerType: 'size' }}>
         {/* Lienzo con la proporción del render, cubriendo el marco (como object-cover) para que los lotes sigan a la imagen. */}
         <div
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
@@ -163,6 +163,8 @@ export default function Showroom({ slug, nombre, lots, noche = true, manzanas }:
           </>
         )}
       </div>
+      {/* Siempre a la vista: en la portada, adentro y en pantalla completa. */}
+      <p className="flex h-[29px] items-center justify-center border-t border-white/10 px-4 text-xs text-white/80">Render ilustrativo, no contractual</p>
     </div>
   )
 }
