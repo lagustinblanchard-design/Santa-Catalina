@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { hubMetadata } from '@/lib/hub-metadata'
 import Link from 'next/link'
 import { Falta, HubFooter, HubHeader, HubHero, Kicker } from '@/components/hub/HubChrome'
 import { EMPRESA, PASOS } from '@/lib/empresa'
@@ -8,10 +9,11 @@ import PiluChat from '@/components/pilu/PiluChat'
 
 // Vista previa del hub de Payé Desarrollos: sin indexar hasta mudar el dominio.
 // Textos en borrador: lo marcado "a confirmar" falta que lo complete la empresa.
-export const metadata: Metadata = {
-  title: 'Nosotros — Payé Desarrollos',
-  robots: { index: false, follow: false },
-}
+export const metadata: Metadata = hubMetadata({
+  titulo: 'Nosotros — Payé Desarrollos',
+  descripcion: 'Quiénes somos y cómo trabajamos en Payé Desarrollos, Corrientes.',
+  ruta: '/nosotros',
+})
 
 const santaCatalina = PROYECTOS.find((p) => p.slug === 'santa-catalina')
 const independencia = PROYECTOS.find((p) => p.slug === 'barrio-independencia')

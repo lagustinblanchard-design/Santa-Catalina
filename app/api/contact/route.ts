@@ -13,6 +13,8 @@ import { sendAlertEmail } from '@/lib/alert-email'
 import { enviarLeadCrm } from '@/lib/crm-lead'
 import { SITE } from '@/lib/data'
 import { AGENTS } from '@/lib/agents'
+import { HUB_HOST } from '@/lib/site-url'
+import { INTERES_TIERRA, esListaIndependencia } from '@/lib/contact-interes'
 import { EMPRESA } from '@/lib/empresa'
 import { MAX_BODY_BYTES, allowByRate, checkFields, clientIp, verifyTurnstile } from '@/lib/contact-guard'
 
@@ -85,34 +87,41 @@ export async function POST(request: Request) {
   const hub = body.sitio === 'paye-desarrollos'
   const sitio = hub ? EMPRESA.nombre : SITE.name
   const destino = hub ? EMPRESA.email ?? SITE.CONTACT_EMAIL : SITE.CONTACT_EMAIL
+  const pagina = typeof body.page === 'string' ? body.page.slice(0, 200) : null
+  // Lista de espera de Barrio Independencia: el mail lo dice en el asunto y en el título.
+  const lista = esListaIndependencia(interest)
 
   const html = `
-    <p><strong>Nueva consulta desde el sitio de ${escapeHtml(sitio)}</strong></p>
+    <p><strong>${lista ? 'Nuevo anotado en la lista de Barrio Independencia' : `Nueva consulta desde el sitio de ${escapeHtml(sitio)}`}</strong></p>
     <ul>
       <li><strong>Nombre:</strong> ${escapeHtml(name)}</li>
       <li><strong>Teléfono:</strong> ${escapeHtml(phone)}</li>
       <li><strong>Interés:</strong> ${escapeHtml(interest) || '—'}</li>
+      ${hub && pagina ? `<li><strong>Página:</strong> ${HUB_HOST}${escapeHtml(pagina)}</li>` : ''}
       ${agent ? `<li><strong>Agente (ref):</strong> ${escapeHtml(agent.name)} — ${escapeHtml(String(body.ref).toUpperCase())}</li>` : ''}
     </ul>
     ${message ? `<p><strong>Mensaje:</strong><br>${escapeHtml(message).replace(/\n/g, '<br>')}</p>` : ''}
   `.trim()
 
-  const subject = `Consulta ${sitio} — ${interest || name}${agent ? ` [Ref: ${String(body.ref).toUpperCase()}]` : ''}`
+  const subject = `${lista ? `Barrio Independencia (lista de espera) — ${name}` : `Consulta ${sitio} — ${interest || name}`}${agent ? ` [Ref: ${String(body.ref).toUpperCase()}]` : ''}`
   // La oficina recibe siempre todas las consultas; el agente del link, una copia aparte.
   // El mail y la carga en el CRM van en paralelo (ninguna espera a la otra).
   const [result, crm] = await Promise.all([
     sendAlertEmail(subject, html, destino),
-    enviarLeadCrm({
-      nombre: name,
-      telefono: phone,
-      interes: interest,
-      mensaje: message,
-      ref: agent ? String(body.ref) : null,
-      utm: cleanUtm(body.utm),
-      page: typeof body.page === 'string' ? body.page.slice(0, 200) : null,
-    }),
+    // Quien ofrece una tierra no es un comprador: va solo por mail a administración, sin reparto.
+    interest === INTERES_TIERRA
+      ? { saved: false, reason: 'propuesta de tierra: solo mail' }
+      : enviarLeadCrm({
+          nombre: name,
+          telefono: phone,
+          interes: interest,
+          mensaje: message,
+          ref: agent ? String(body.ref) : null,
+          utm: cleanUtm(body.utm),
+          page: pagina,
+        }),
   ])
-  if (!crm.saved) console.error(`[contact] consulta no cargada en el CRM: ${crm.reason}`)
+  if (!crm.saved && interest !== INTERES_TIERRA) console.error(`[contact] consulta no cargada en el CRM: ${crm.reason}`)
 
   if (!result.sent) {
     // El detalle técnico de Resend queda en los logs de Vercel, no en el navegador.

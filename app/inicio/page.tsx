@@ -1,16 +1,17 @@
 import type { Metadata } from 'next'
+import { hubMetadata } from '@/lib/hub-metadata'
 import MapaCorrientes from '@/components/hub/MapaCorrientes'
 import SeccionesInicio from '@/components/hub/SeccionesInicio'
 import { HubFooter, HubHeader } from '@/components/hub/HubChrome'
 import { getConteos } from '@/lib/hub'
 import PiluChat from '@/components/pilu/PiluChat'
 
-// Vista previa interna del inicio de Payé Desarrollos (hub de payedesarrollos.com): sin
-// enlazar ni indexar hasta mudar el dominio. Cuando el hub esté listo, esto pasa a ser '/'.
-export const metadata: Metadata = {
-  title: 'Payé Desarrollos — vista previa',
-  robots: { index: false, follow: false },
-}
+// Inicio de Payé Desarrollos: es la raíz de payedesarrollos.com (ver rewrites en next.config.ts).
+export const metadata: Metadata = hubMetadata({
+  titulo: 'Payé Desarrollos: loteos en Corrientes',
+  descripcion: 'Barrios propios en Corrientes Capital: Santa Catalina, en venta, y Barrio Independencia, próximamente.',
+  ruta: '/',
+})
 
 // Disponibilidad en vivo (planilla o CRM) en cada carga, como las páginas de cada loteo.
 export const dynamic = 'force-dynamic'

@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
+import { hubMetadata } from '@/lib/hub-metadata'
 import { Falta, HubFooter, HubHeader, HubHero } from '@/components/hub/HubChrome'
 import ContactoHub from '@/components/hub/ContactoHub'
 import { EMPRESA } from '@/lib/empresa'
 import PiluChat from '@/components/pilu/PiluChat'
 
 // Vista previa del hub de Payé Desarrollos: sin indexar hasta mudar el dominio.
-export const metadata: Metadata = {
-  title: 'Contacto — Payé Desarrollos',
-  robots: { index: false, follow: false },
-}
+export const metadata: Metadata = hubMetadata({
+  titulo: 'Contacto — Payé Desarrollos',
+  descripcion: 'Consultanos por nuestros barrios en Corrientes Capital.',
+  ruta: '/contacto',
+})
 
 export default function Contacto() {
   const datos = [

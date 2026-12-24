@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { hubMetadata } from '@/lib/hub-metadata'
 import { HubFooter, HubHeader, HubHero } from '@/components/hub/HubChrome'
 import ProyectoCard from '@/components/hub/ProyectoCard'
 import { PROYECTOS } from '@/lib/proyectos'
@@ -10,10 +11,11 @@ import { Kicker } from '@/components/hub/HubChrome'
 import PiluChat from '@/components/pilu/PiluChat'
 
 // Vista previa del hub de Payé Desarrollos: sin indexar hasta mudar el dominio.
-export const metadata: Metadata = {
-  title: 'Proyectos — Payé Desarrollos',
-  robots: { index: false, follow: false },
-}
+export const metadata: Metadata = hubMetadata({
+  titulo: 'Proyectos — Payé Desarrollos',
+  descripcion: 'Los barrios de Payé Desarrollos en Corrientes Capital.',
+  ruta: '/proyectos',
+})
 export const dynamic = 'force-dynamic'
 
 // Lo que se destaca de cada loteo debajo de su disponibilidad.

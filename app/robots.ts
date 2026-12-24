@@ -10,9 +10,9 @@ export default function robots(): MetadataRoute.Robots {
       // curso / vista interna) — reforzado acá para que ni se rastreen. /v4 (a secas) ya
       // NO va acá: ahora es un redirect 301 a / (ver next.config.ts) y tiene que poder
       // rastrearse para que Google transfiera el link juice de la URL vieja.
-      // /barrio-independencia: vista previa interna hasta que el loteo esté listo para publicar.
-      // /inicio, /proyectos, /nosotros, /contacto: vista previa del hub de Payé Desarrollos hasta mudar el dominio.
-      disallow: ['/v2', '/v3', '/v4/calibrar', '/mapa-preview', '/barrio-independencia', '/inicio', '/proyectos', '/nosotros', '/contacto', '/api'],
+      // Las páginas de payedesarrollos.com (/inicio, /barrio-independencia, etc.) llevan noindex en su
+      // metadata y NO van acá: bloqueadas, Google no ve el noindex y WhatsApp o Meta no arman la vista previa.
+      disallow: ['/v2', '/v3', '/v4/calibrar', '/mapa-preview', '/api'],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   }

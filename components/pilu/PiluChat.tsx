@@ -27,6 +27,7 @@ import {
   MAX_USER_MESSAGES,
   OFFER_ADVISOR_AFTER,
   CONSENT_TEXT,
+  PEDIR_AGENTE_EVENT,
   PiluError,
   loadMessages,
   makeMessage,
@@ -221,6 +222,16 @@ function PiluChatInner({ variante }: { variante: PiluVariante }) {
     )
     setContact('form')
   }
+
+  // Botón "Hablar con un agente" de la página: abre el chat con el formulario ya a la vista.
+  useEffect(() => {
+    const onPedir = () => {
+      openChat()
+      if (contact !== 'form') askForPerson()
+    }
+    window.addEventListener(PEDIR_AGENTE_EVENT, onPedir)
+    return () => window.removeEventListener(PEDIR_AGENTE_EVENT, onPedir)
+  })
 
   async function send(raw: string, retry = false, intent?: PiluIntent) {
     const t = raw.trim().slice(0, MAX_MESSAGE_CHARS)

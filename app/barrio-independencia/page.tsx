@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { hubMetadata } from '@/lib/hub-metadata'
 import Link from 'next/link'
 import { getLotes, countByStatus } from '@/lib/lots'
 import { BARRIO_INDEPENDENCIA } from '@/lib/proyectos'
@@ -10,14 +11,16 @@ import ContactoHub from '@/components/hub/ContactoHub'
 import { HubFooter, HubHeader, Kicker } from '@/components/hub/HubChrome'
 import CERCANIAS from '@/components/hub/cercanias.json'
 import PiluChat from '@/components/pilu/PiluChat'
+import BotonAgente from '@/components/pilu/BotonAgente'
 
 // Página de Barrio Independencia: sin enlazar desde el sitio público ni indexar hasta el
 // lanzamiento. La disponibilidad sale en vivo del CRM. La vista 3D está en ./3d.
-export const metadata: Metadata = {
-  title: 'Barrio Independencia — Payé Desarrollos',
-  description: 'Lotes en Barrio Independencia, Corrientes: un barrio que ya tiene vecinos, comercios y accesos rápidos.',
-  robots: { index: false, follow: false },
-}
+export const metadata: Metadata = hubMetadata({
+  titulo: 'Barrio Independencia — Payé Desarrollos',
+  descripcion: 'Próximo lanzamiento en Corrientes Capital. Anotate y enterate primero.',
+  ruta: '/barrio-independencia',
+  imagen: '/barrio-independencia/dron-2.jpg',
+})
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +53,8 @@ export default async function BarrioIndependenciaPage() {
               Con los mismos servicios que Santa Catalina.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#contacto" className="rounded-lg bg-paye-red px-6 py-3 font-bold text-white hover:bg-paye-red/90">Quiero que me avisen</a>
+              <a href="#contacto" className="rounded-lg bg-paye-red px-6 py-3 font-bold text-white hover:bg-paye-red/90">Anotate y enterate primero</a>
+              <BotonAgente proyecto={p.nombre} className="rounded-lg bg-white px-6 py-3 font-bold text-paye-graphite hover:bg-white/90" />
               <a href="#plano" className="rounded-lg bg-white/15 px-6 py-3 font-bold text-white ring-1 ring-white/40 backdrop-blur hover:bg-white/25">Ver el plano</a>
             </div>
           </div>
@@ -167,12 +171,14 @@ export default async function BarrioIndependenciaPage() {
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.2fr]">
           <div>
             <Kicker>Lanzamiento</Kicker>
-            <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Enterate primero</h2>
+            <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Anotate y enterate primero</h2>
             <p className="mt-4 text-lg text-paye-gray-mid">
-              Dejanos tus datos y te avisamos antes del lanzamiento, con precios y planes de cuotas.
+              Dejanos tu nombre y tu WhatsApp. Antes del lanzamiento te contactamos con los precios y los planes de cuotas.
             </p>
+            <p className="mt-6 text-paye-gray-mid">¿Tenés una pregunta ahora?</p>
+            <BotonAgente proyecto={p.nombre} className="mt-3 inline-block rounded-lg px-6 py-3 font-bold text-paye-red ring-1 ring-paye-red hover:bg-white" />
           </div>
-          <ContactoHub interes={p.nombre} />
+          <ContactoHub lista={p.nombre} />
         </div>
       </section>
 

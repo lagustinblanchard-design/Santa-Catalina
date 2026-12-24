@@ -67,8 +67,23 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }]
   },
+  async rewrites() {
+    // payedesarrollos.com: la raíz es el inicio de la desarrolladora. En santacatalina.payedesarrollos.com
+    // (y en las vistas previas) la raíz sigue siendo Santa Catalina. Host fijo: igual a HUB_HOST en lib/site-url.ts.
+    return {
+      beforeFiles: [{ source: '/', has: [{ type: 'host', value: 'payedesarrollos.com' }], destination: '/inicio' }],
+      afterFiles: [],
+      fallback: [],
+    }
+  },
   async redirects() {
     return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.payedesarrollos.com' }],
+        destination: 'https://payedesarrollos.com/:path*',
+        permanent: true,
+      },
       // /v4 fue la home en preview/rediseño; ahora ES la home (ver app/page.tsx).
       { source: '/v4', destination: '/', permanent: true },
       // Rutas de prueba borradas en dic. 2026 (diseños viejos, calibrador y vista previa del

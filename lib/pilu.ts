@@ -12,6 +12,10 @@ import { getStoredRef } from '@/lib/agents'
 export const PILU_API = (process.env.NEXT_PUBLIC_PILU_API_URL ?? '').replace(/\/+$/, '')
 export const PILU_ENABLED = PILU_API !== ''
 
+/** Aviso entre un botón de la página y el chat (components/pilu/BotonAgente.tsx -> PiluChat.tsx). */
+export const PEDIR_AGENTE_EVENT = 'pilu:pedir-agente'
+export const pedirAgente = () => window.dispatchEvent(new Event(PEDIR_AGENTE_EVENT))
+
 /** Tope de un mensaje y de mensajes por conversación (el servidor aplica los suyos; esto es solo cortesía de UI). */
 export const MAX_MESSAGE_CHARS = 500
 export const MAX_USER_MESSAGES = 30

@@ -1,3 +1,5 @@
+import { SANTA_CATALINA_URL } from './site-url'
+
 // Datos institucionales de Payé Desarrollos para el hub (payedesarrollos.com: inicio,
 // proyectos, nosotros, contacto). Sólo datos: lo pueden importar componentes de cliente.
 //
@@ -26,10 +28,10 @@ export const NAV = [
   { href: '/contacto', label: 'Contacto' },
 ]
 
-// A dónde lleva cada loteo y cómo se presenta. Santa Catalina hoy es la home de este mismo
-// sitio ('/'); cuando payedesarrollos.com sea el hub, pasa a '/santa-catalina'.
+// A dónde lleva cada loteo y cómo se presenta. Santa Catalina sigue en su propia dirección
+// (santacatalina.payedesarrollos.com); los barrios nuevos van adentro de payedesarrollos.com.
 export const DESTINO: Record<string, { href: string; estado: string }> = {
-  'santa-catalina': { href: '/', estado: 'En venta' },
+  'santa-catalina': { href: SANTA_CATALINA_URL, estado: 'En venta' },
   'barrio-independencia': { href: '/barrio-independencia', estado: 'Próximamente' },
 }
 
