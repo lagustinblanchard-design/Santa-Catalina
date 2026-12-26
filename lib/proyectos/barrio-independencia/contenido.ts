@@ -6,6 +6,23 @@
 
 export const SERVICIOS_BI = ['Agua corriente', 'Cloaca', 'Luz eléctrica', 'Ripio', 'Cordón cuneta']
 
+// Qué pasa después de anotarse y preguntas frecuentes: sólo lo que la página ya dice o hace. Lo que
+// falta confirmar (plazos de obra, financiación, crédito, escritura, fecha de venta) no va acá.
+export const DESPUES_DE_ANOTARTE = [
+  { titulo: 'Dejás tus datos', texto: 'Solo tu nombre y tu WhatsApp. Quedás en la lista de Barrio Independencia.' },
+  { titulo: 'Te contacta un asesor', texto: 'Te cuenta las novedades del barrio antes que a nadie.' },
+  { titulo: 'Recibís los precios', texto: 'Antes del lanzamiento te pasamos los precios y los planes de cuotas.' },
+]
+
+export const preguntas = (lotes: number, min: { terminal?: number; centro?: number }) => [
+  { q: '¿Dónde queda?', a: `En Corrientes Capital, a 300 m de Av. Alta Gracia y a 350 m de Av. Paysandú. En auto, la terminal está a ${min.terminal} min y el centro a ${min.centro} min, sin tránsito.` },
+  { q: '¿Cuántos lotes son?', a: `Son ${lotes} lotes en dos manzanas. En el plano podés ver cada uno, con sus medidas y su estado.` },
+  { q: '¿Ya se puede comprar?', a: 'Todavía no está a la venta. Si te anotás, te avisamos antes del lanzamiento.' },
+  { q: '¿Cuánto cuestan los lotes?', a: 'Los precios y los planes de cuotas se los pasamos a los anotados antes del lanzamiento.' },
+  { q: '¿Anotarme reserva un lote?', a: 'No. Es la lista para enterarte primero: no reserva ningún lote.' },
+  { q: '¿Para qué usan mis datos?', a: 'Solo para contactarte por nuestros loteos.' },
+]
+
 export const CERCA_A_PIE: { grupo: string; lugares: { nombre: string; m: number }[] }[] = [
   {
     grupo: 'Salud',

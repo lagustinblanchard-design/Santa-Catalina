@@ -135,9 +135,10 @@ export default function Navbar() {
                   key={key}
                   href="/mapa-3d"
                   className="rounded-full border px-3 py-1.5 text-sm font-bold transition-colors hover:opacity-80"
+                  // Sobre el video, crema: el rojo de marca no se lee sobre fondo oscuro.
                   style={{
-                    borderColor: '#AA1120',
-                    color: '#AA1120',
+                    borderColor: scrolled ? '#AA1120' : 'rgba(242,236,224,0.6)',
+                    color: scrolled ? '#AA1120' : '#F2ECE0',
                     background: scrolled ? 'rgba(170,17,32,0.06)' : 'rgba(255,255,255,0.12)',
                   }}
                 >

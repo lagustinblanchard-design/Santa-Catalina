@@ -59,7 +59,7 @@ export function HubHero({ kicker, titulo, bajada }: { kicker: string; titulo: st
   return (
     <section className="relative overflow-hidden bg-paye-graphite px-4 py-20 sm:px-8 sm:py-28">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/inicio/vista-escritorio.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+      <img src="/inicio/vista-escritorio.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
       <div className="absolute inset-0 bg-gradient-to-t from-paye-graphite via-paye-graphite/50 to-transparent" />
       <div className="relative mx-auto max-w-6xl">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">{kicker}</p>

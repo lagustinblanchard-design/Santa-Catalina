@@ -83,7 +83,9 @@ export default function HeroV4({ lots }: { lots: Lot[] }) {
         <motion.h1 {...fadeUp(0.25)} className="mb-4 text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-7xl" style={{ letterSpacing: '-0.025em' }}>
           Distrito Payé.
           <br />
-          <span style={{ color: '#AA1120' }}>Santa Catalina se expande.</span>
+          {/* Crema y no rojo: sobre el video oscuro el rojo de marca no se lee (contraste 1,9 a 2,8;
+              el mínimo para letra grande es 3). El rojo queda para los botones. */}
+          <span style={{ color: '#F2ECE0' }}>Santa Catalina se expande.</span>
         </motion.h1>
 
         {/* Copy pedido explícitamente en este orden y en líneas separadas —

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { getLotes, countByStatus } from '@/lib/lots'
 import { BARRIO_INDEPENDENCIA } from '@/lib/proyectos'
 import { ProyectoProvider } from '@/lib/proyectos/contexto'
-import { CERCA_A_PIE, SERVICIOS_BI } from '@/lib/proyectos/barrio-independencia/contenido'
+import { CERCA_A_PIE, DESPUES_DE_ANOTARTE, SERVICIOS_BI, preguntas } from '@/lib/proyectos/barrio-independencia/contenido'
 import PlanoLoteo from '@/components/PlanoLoteo'
 import Showroom from '@/components/showroom/Showroom'
 import ContactoHub from '@/components/hub/ContactoHub'
@@ -12,6 +12,7 @@ import { HubFooter, HubHeader, Kicker } from '@/components/hub/HubChrome'
 import CERCANIAS from '@/components/hub/cercanias.json'
 import PiluChat from '@/components/pilu/PiluChat'
 import BotonAgente from '@/components/pilu/BotonAgente'
+import BotonAnotate from '@/components/hub/BotonAnotate'
 
 // Página de Barrio Independencia: sin enlazar desde el sitio público ni indexar hasta el
 // lanzamiento. La disponibilidad sale en vivo del CRM. La vista 3D está en ./3d.
@@ -42,7 +43,10 @@ export default async function BarrioIndependenciaPage() {
 
       {/* eslint-disable @next/next/no-img-element */}
       <section className="relative isolate overflow-hidden bg-paye-graphite">
-        <img src="/barrio-independencia/dron-2.jpg" alt="Vista aérea de Barrio Independencia y sus alrededores" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60" />
+        <picture>
+          <source media="(max-width: 639px)" srcSet="/barrio-independencia/dron-2-960.webp" />
+          <img src="/barrio-independencia/dron-2.webp" alt="Vista aérea de Barrio Independencia y sus alrededores" fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60" />
+        </picture>
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-paye-graphite via-paye-graphite/40 to-transparent" />
         <div className="px-4 pb-14 pt-40 sm:px-8 sm:pb-20 sm:pt-56">
           <div className="mx-auto max-w-6xl">
@@ -80,7 +84,7 @@ export default async function BarrioIndependenciaPage() {
           <div className="mt-12 grid gap-3 sm:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <div key={n} className="aspect-[16/10] overflow-hidden rounded-xl">
-                <img src={`/barrio-independencia/dron-${n}.jpg`} alt="Vista de dron del barrio" loading="lazy" className={img} />
+                <img src={`/barrio-independencia/dron-${n}-960.webp`} alt="Vista de dron del barrio" loading="lazy" className={img} />
               </div>
             ))}
           </div>
@@ -129,7 +133,7 @@ export default async function BarrioIndependenciaPage() {
           <div className="mt-10 grid gap-3 sm:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <div key={n} className="aspect-[4/3] overflow-hidden rounded-xl sm:aspect-[3/4]">
-                <img src={`/barrio-independencia/maqueta-${n}.jpg`} alt="Maqueta de Barrio Independencia" loading="lazy" className={img} />
+                <img src={`/barrio-independencia/maqueta-${n}.webp`} alt="Maqueta de Barrio Independencia" loading="lazy" className={img} />
               </div>
             ))}
           </div>
@@ -167,6 +171,24 @@ export default async function BarrioIndependenciaPage() {
         </div>
       </section>
 
+      <section className="px-4 pt-16 sm:px-8 sm:pt-24">
+        <div className="mx-auto max-w-6xl">
+          <Kicker>Cómo sigue</Kicker>
+          <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Qué pasa después de anotarte</h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            {DESPUES_DE_ANOTARTE.map((paso, i) => (
+              <li key={paso.titulo} className="flex gap-4 md:block">
+                <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paye-graphite text-lg font-bold text-white">{i + 1}</span>
+                <div className="md:mt-4">
+                  <h3 className="text-xl font-bold text-paye-graphite">{paso.titulo}</h3>
+                  <p className="mt-1.5 text-paye-gray-mid">{paso.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section id="contacto" className="scroll-mt-16 px-4 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.2fr]">
           <div>
@@ -182,7 +204,27 @@ export default async function BarrioIndependenciaPage() {
         </div>
       </section>
 
+      {/* Mismo patrón que components/FAQ.tsx: <details>, sin JS. */}
+      <section id="preguntas" className="scroll-mt-16 bg-white px-4 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-3xl">
+          <Kicker>Preguntas frecuentes</Kicker>
+          <h2 className="mt-3 text-3xl font-bold text-paye-graphite sm:text-4xl">Lo que conviene saber antes</h2>
+          <div className="mt-8 divide-y divide-paye-gray-light/70 border-y border-paye-gray-light/70">
+            {preguntas(p.disponibilidad.totalLotes, { terminal: minutos('Terminal'), centro: minutos('Centro') }).map(({ q, a }) => (
+              <details key={q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-bold text-paye-graphite [&::-webkit-details-marker]:hidden">
+                  <h3 className="text-lg">{q}</h3>
+                  <span aria-hidden className="text-2xl leading-none text-paye-red transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="pb-5 pr-8 text-paye-gray-mid">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <HubFooter />
+      <BotonAnotate />
       {/* Pilu (apagado sin NEXT_PUBLIC_PILU_API_URL): habla de la empresa y de sus proyectos. */}
       <PiluChat variante="independencia" />
     </main>

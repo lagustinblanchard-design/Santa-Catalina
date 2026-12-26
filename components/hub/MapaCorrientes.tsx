@@ -55,6 +55,18 @@ const minutos = (l: (typeof CERCANIAS)[number]) => {
 const km = (n: number) => n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 type Fase = 'vuelo' | 'mapa'
+type NetworkInformation = { saveData?: boolean; effectiveType?: string }
+
+// El <video> no baja nada solo (preload="none"): la fuente se agrega recién cuando se va a
+// reproducir, vertical y liviana en celular.
+function cargarVuelo(v: HTMLVideoElement) {
+  if (v.querySelector('source')) return
+  const s = document.createElement('source')
+  s.src = window.matchMedia('(max-aspect-ratio: 1/1)').matches ? '/inicio/intro-mobile.mp4' : '/inicio/intro.mp4'
+  s.type = 'video/mp4'
+  v.appendChild(s)
+  v.load()
+}
 type Formato = keyof typeof VISTA
 
 // Punto más bajo de los loteos y las marcas en cada imagen (px): la vista se acomoda para que
@@ -86,8 +98,15 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
     const elegir = () => setFormato(alto.matches ? 'celular' : 'escritorio')
     elegir()
     alto.addEventListener('change', elegir)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setFase('mapa')
-    else video.current?.play().catch(() => setFase('mapa')) // sin autoplay (ahorro de datos): directo a la vista
+    // Movimiento reducido, ahorro de datos o conexión lenta (mismo criterio que HeroV4): directo a
+    // la vista, sin bajar el video. "Ver el vuelo de nuevo" lo carga si la persona lo pide.
+    const conn = (navigator as Navigator & { connection?: NetworkInformation }).connection
+    const lenta = conn?.saveData === true || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType ?? '')
+    if (lenta || window.matchMedia('(prefers-reduced-motion: reduce)').matches) setFase('mapa')
+    else if (video.current) {
+      cargarVuelo(video.current)
+      video.current.play().catch(() => setFase('mapa')) // sin autoplay: directo a la vista
+    }
     return () => { alto.removeEventListener('change', elegir); window.clearTimeout(timer.current) }
   }, [])
 
@@ -110,7 +129,7 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
   const volar = () => {
     setFase('vuelo')
     const v = video.current
-    if (v) { v.currentTime = 0; v.play().catch(() => setFase('mapa')) }
+    if (v) { cargarVuelo(v); v.currentTime = 0; v.play().catch(() => setFase('mapa')) }
   }
 
   const abrir = (slug: string) => {
@@ -161,7 +180,7 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/inicio/vista-${formato}.jpg`} alt="Vista aérea de Corrientes con los loteos de Payé Desarrollos" className="absolute inset-0 h-full w-full" />
+            <img src={`/inicio/vista-${formato}.webp`} alt="Vista aérea de Corrientes con los loteos de Payé Desarrollos" className="absolute inset-0 h-full w-full" />
             <svg viewBox={`0 0 ${v.ancho} ${v.alto}`} className="absolute inset-0 h-full w-full">
               {v.proyectos.map((p) => (
                 <path
@@ -226,15 +245,12 @@ export default function MapaCorrientes({ conteos }: { conteos: Record<string, Co
         ref={video}
         muted
         playsInline
-        preload="auto"
+        preload="none"
         poster="/inicio/intro-poster.jpg"
         onEnded={() => setFase('mapa')}
         className="absolute inset-0 h-full w-full object-cover transition-opacity duration-1000"
         style={{ opacity: enMapa ? 0 : 1, pointerEvents: enMapa ? 'none' : 'auto' }}
-      >
-        <source src="/inicio/intro-mobile.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)" />
-        <source src="/inicio/intro.mp4" type="video/mp4" />
-      </video>
+      />
 
       {/* Marca y título */}
       <div className="pointer-events-none absolute left-4 top-4 sm:left-8 sm:top-8" style={{ fontFamily: HELVETICA }}>

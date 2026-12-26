@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_EVENT } from '@/lib/consent'
 
 export default function CookieBanner() {
   const [visible, setVisible] = useState(false)
+  const aviso = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     try {
@@ -14,6 +15,17 @@ export default function CookieBanner() {
       // localStorage no disponible (modo privado, etc.) — no mostramos el banner
     }
   }, [])
+
+  // Alto del aviso en --alto-cookies, para que lo que va fijo abajo (BotonAnotate) quede encima y
+  // no tapado.
+  useEffect(() => {
+    const el = aviso.current
+    if (!visible || !el) return
+    const raiz = document.documentElement
+    const ro = new ResizeObserver(() => raiz.style.setProperty('--alto-cookies', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => { ro.disconnect(); raiz.style.removeProperty('--alto-cookies') }
+  }, [visible])
 
   function accept() {
     try {
@@ -32,6 +44,7 @@ export default function CookieBanner() {
 
   return (
     <div
+      ref={aviso}
       className="fixed inset-x-0 bottom-0 z-50 px-4 py-4 sm:px-6 print:hidden"
       style={{ background: '#2E2A26' }}
       role="region"

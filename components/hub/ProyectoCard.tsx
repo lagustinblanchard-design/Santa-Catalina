@@ -22,7 +22,7 @@ export default function ProyectoCard({ proyecto, conteo, detalle }: { proyecto: 
             style={{ width: `${ZOOM * 100}%`, aspectRatio: `${V.ancho} / ${V.alto}`, transform: `translate(-${(v.marca[0] / V.ancho) * 100}%, -${(v.marca[1] / V.alto) * 100}%)`, transformOrigin: `${(v.marca[0] / V.ancho) * 100}% ${(v.marca[1] / V.alto) * 100}%` }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/inicio/vista-escritorio.jpg" alt={`Vista aérea de ${proyecto.nombre}`} className="absolute inset-0 h-full w-full" loading="lazy" />
+            <img src="/inicio/vista-escritorio.webp" alt={`Vista aérea de ${proyecto.nombre}`} className="absolute inset-0 h-full w-full" loading="lazy" />
             <svg viewBox={`0 0 ${V.ancho} ${V.alto}`} className="absolute inset-0 h-full w-full">
               <path d={v.lotes} fill="#ff1200" fillOpacity={0.6} stroke="white" strokeOpacity={0.6} strokeWidth={0.5} />
             </svg>

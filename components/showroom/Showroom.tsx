@@ -5,6 +5,7 @@
 // cada lote dibujado encima en su posición real y coloreado por disponibilidad.
 // Los renders salen de capturas satelitales con la misma cámara que proyecta los lotes
 // (scripts/showroom/vistas.ts), por eso los trazados coinciden con la imagen.
+// Los .jpg de public/showroom son los originales; la página usa los .webp, del mismo tamaño en px.
 import { useEffect, useRef, useState } from 'react'
 import { STATUS_LABELS, type LotStatus } from '@/lib/data'
 import type { Lot } from '@/lib/proyectos/tipos'
@@ -45,7 +46,7 @@ export default function Showroom({ slug, nombre, lots, noche = true, manzanas }:
   if (!datos) return null
   const porId = new Map(lots.map((l) => [l.id, l]))
   const vista = datos.vistas[i]
-  const src = (n: number, noc: boolean) => `/showroom/${slug}/${datos.vistas[n].id}-${noc ? 'noche' : 'dia'}.jpg`
+  const src = (n: number, noc: boolean) => `/showroom/${slug}/${datos.vistas[n].id}-${noc ? 'noche' : 'dia'}.webp`
   const disponibles = lots.filter((l) => l.status === 'DISPONIBLE').length
   const pasar = (d: number) => { setSel(null); setI((i + d + datos.vistas.length) % datos.vistas.length) }
   const pantallaCompleta = () => {
